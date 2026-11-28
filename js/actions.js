@@ -1,0 +1,642 @@
+/* ============================================================
+   عاداتي — التفاعلات (أزرار، نوافذ، أصوات، احتفالات)
+   ============================================================ */
+(function () {
+  const S = window.Store;
+  const D = window.DATA;
+  const { num, esc } = window.U;
+
+  const UI = {};
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.prototype.slice.call(document.querySelectorAll(sel));
+
+  /* ---------------- sound & haptics ---------------- */
+  let actx = null;
+  function tone(freq, dur, type, gain) {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      g.gain.value = gain == null ? 0.05 : gain;
+      o.connect(g); g.connect(actx.destination);
+      const t = actx.currentTime;
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) { /* silent */ }
+  }
+  UI.sound = function (kind) {
+    if (!S.state.profile.sound) return;
+    if (kind === 'done') { tone(660, .12, 'sine', .05); setTimeout(() => tone(880, .16, 'sine', .045), 90); }
+    else if (kind === 'badge') { tone(880, .12, 'triangle', .05); setTimeout(() => tone(1180, .14, 'triangle', .045), 100); setTimeout(() => tone(1480, .18, 'triangle', .04), 210); }
+    else if (kind === 'error') { tone(200, .18, 'sawtooth', .03); }
+    else if (kind === 'tap') { tone(520, .07, 'sine', .03); }
+  };
+  UI.haptic = function (ms) {
+    if (!S.state.profile.haptics) return;
+    if (navigator.vibrate) { try { navigator.vibrate(ms || 14); } catch (e) {} }
+  };
+
+  /* ---------------- toast ---------------- */
+  UI.toast = function (msg, kind, icon) {
+    const root = $('#toasts');
+    const el = document.createElement('div');
+    el.className = 'toast ' + (kind || '');
+    el.innerHTML = `<span class="tic">${icon || (kind === 'gold' ? '🏅' : kind === 'good' ? '✅' : 'ℹ️')}</span><span>${esc(msg)}</span>`;
+    root.appendChild(el);
+    while (root.children.length > 3) { root.removeChild(root.firstElementChild); }
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, 2400);
+  };
+
+  /* ---------------- confetti ---------------- */
+  UI.confetti = function (strong) {
+    const cv = $('#fx');
+    if (!cv) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const colors = ['#1fd0a6', '#f5c451', '#63a9ff', '#a98bff', '#ff8a65', '#ffffff'];
+    const N = strong ? 120 : 70;
+    const parts = [];
+    for (let i = 0; i < N; i++) {
+      parts.push({
+        x: innerWidth / 2 + (Math.random() - .5) * 120,
+        y: innerHeight * 0.32 + (Math.random() - .5) * 60,
+        vx: (Math.random() - .5) * 9,
+        vy: -Math.random() * 9 - 3,
+        w: 4 + Math.random() * 6, h: 6 + Math.random() * 8,
+        rot: Math.random() * Math.PI, vr: (Math.random() - .5) * .3,
+        c: colors[(Math.random() * colors.length) | 0], life: 1
+      });
+    }
+    let t0 = performance.now();
+    (function frame(now) {
+      const dt = Math.min(32, now - t0) / 16.67; t0 = now;
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      let alive = false;
+      parts.forEach(p => {
+        p.vy += .28 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+        p.life -= .006 * dt;
+        if (p.life > 0 && p.y < innerHeight + 40) {
+          alive = true;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+      });
+      if (alive) requestAnimationFrame(frame);
+      else ctx.clearRect(0, 0, innerWidth, innerHeight);
+    })(t0);
+  };
+
+  /* ---------------- modal ---------------- */
+  UI.modal = function (html, opts) {
+    const root = $('#modal-root');
+    root.innerHTML = `<div class="modal-back" data-close="1"></div>
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-grab"></div>${html}
+      </div>`;
+    root.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (opts && opts.onOpen) setTimeout(() => opts.onOpen(root), 30);
+    const focusable = root.querySelector('input,button,select,textarea');
+    if (focusable) { try { focusable.focus({ preventScroll: true }); } catch (e) {} }
+  };
+  UI.close = function () {
+    const root = $('#modal-root');
+    root.hidden = true; root.innerHTML = '';
+    document.body.style.overflow = '';
+  };
+  UI.confirm = function (title, msg, okLabel, danger, cb) {
+    UI.modal(`<h3>${esc(title)}</h3><p class="msub">${esc(msg)}</p>
+      <div class="modal-actions">
+        <button class="btn" data-close="1">إلغاء</button>
+        <button class="btn ${danger ? 'danger' : 'primary'}" id="cf-ok">${esc(okLabel || 'تأكيد')}</button>
+      </div>`);
+    $('#cf-ok').addEventListener('click', () => { UI.close(); cb(); });
+  };
+
+  /* ---------------- habit editor ---------------- */
+  UI.habitEditor = function (habit) {
+    const h = habit || {};
+    const isEdit = !!habit;
+    const icons = D.ICONS.map(i => `<button type="button" data-hicon="${i}" class="${(h.icon || '⭐') === i ? 'on' : ''}">${i}</button>`).join('');
+    const colors = D.COLORS.map(c => `<button type="button" class="swatch ${(h.color || D.COLORS[0]) === c ? 'on' : ''}" data-hcolor="${c}" style="background:${c}" aria-label="لون"></button>`).join('');
+    const dayChips = S.DAY_NAMES.map((d, i) => {
+      const on = (!h.days || h.days === 'all') ? true : h.days.indexOf(i) !== -1;
+      return `<button type="button" class="chip sm ${on ? 'on' : ''}" data-hday="${i}">${S.DAY_SHORT[i]}</button>`;
+    }).join('');
+    const isCount = h.type === 'count';
+    const diff = h.difficulty || 1;
+
+    UI.modal(`
+      <h3>${isEdit ? 'تعديل العادة' : 'عادة جديدة'}</h3>
+      <p class="msub">${isEdit ? 'التعديل بيسري من النهارده، وتاريخك القديم بيفضل زي ما هو.' : 'ابدأ صغير: عادة واحدة واضحة أهم من خمس عادات مبهمة.'}</p>
+      <div class="field"><label for="h-name">اسم العادة</label>
+        <input class="input" id="h-name" maxlength="60" placeholder="مثال: قراءة 10 صفحات" value="${esc(h.name || '')}" /></div>
+      <div class="field"><label>الأيقونة</label><div class="iconpick">${icons}</div></div>
+      <div class="field"><label>اللون</label><div class="chips" id="h-colors">${colors}</div></div>
+      <div class="field"><label>نوع العادة</label>
+        <div class="seg" id="h-type">
+          <button type="button" data-htype="simple" class="${isCount ? '' : 'on'}">مرة واحدة</button>
+          <button type="button" data-htype="count" class="${isCount ? 'on' : ''}">عدّاد</button>
+        </div>
+        <div class="hintline">العدّاد للعادات اللي بتتكرر (٨ أكواب ماء، ٥٠٠٠ خطوة...)</div>
+      </div>
+      <div class="field" id="h-target-wrap" style="${isCount ? '' : 'display:none'}">
+        <label for="h-target">الهدف اليومي</label>
+        <div style="display:flex;gap:8px">
+          <input class="input" id="h-target" type="number" min="1" max="999" inputmode="numeric" value="${h.target || 8}" />
+          <input class="input" id="h-unit" placeholder="الوحدة (كوب)" value="${esc(h.unit || '')}" style="max-width:45%" />
+        </div>
+      </div>
+      <div class="field"><label>أيام التكرار</label><div class="chips" id="h-days">${dayChips}</div></div>
+      <div class="field"><label>الصعوبة (بتحدد النقاط)</label>
+        <div class="seg" id="h-diff">
+          <button type="button" data-hdiff="1" class="${diff === 1 ? 'on' : ''}">سهل +${num(D.DIFFICULTY[1].xp)}</button>
+          <button type="button" data-hdiff="2" class="${diff === 2 ? 'on' : ''}">متوسط +${num(D.DIFFICULTY[2].xp)}</button>
+          <button type="button" data-hdiff="3" class="${diff === 3 ? 'on' : ''}">صعب +${num(D.DIFFICULTY[3].xp)}</button>
+        </div>
+      </div>
+      <div class="field"><label for="h-rem">تذكير خاص (اختياري)</label>
+        <input class="input" id="h-rem" type="time" value="${h.reminder || ''}" /></div>
+      <div class="modal-actions">
+        ${isEdit ? '<button class="btn danger" id="h-del">حذف</button>' : '<button class="btn" data-close="1">إلغاء</button>'}
+        <button class="btn primary" id="h-save">${isEdit ? 'حفظ' : 'إضافة العادة'}</button>
+      </div>
+    `, {
+      onOpen() {
+        const hidden = { icon: h.icon || '⭐', color: h.color || D.COLORS[0], type: isCount ? 'count' : 'simple', diff: diff };
+        $('#h-colors').addEventListener('click', e => {
+          const b = e.target.closest('[data-hcolor]'); if (!b) return;
+          hidden.color = b.dataset.hcolor;
+          $$('#h-colors .swatch').forEach(x => x.classList.toggle('on', x === b));
+        });
+        document.querySelector('.iconpick').addEventListener('click', e => {
+          const b = e.target.closest('[data-hicon]'); if (!b) return;
+          hidden.icon = b.dataset.hicon;
+          $$('.iconpick button').forEach(x => x.classList.toggle('on', x === b));
+        });
+        $('#h-type').addEventListener('click', e => {
+          const b = e.target.closest('[data-htype]'); if (!b) return;
+          hidden.type = b.dataset.htype;
+          $$('#h-type button').forEach(x => x.classList.toggle('on', x === b));
+          $('#h-target-wrap').style.display = hidden.type === 'count' ? '' : 'none';
+        });
+        $('#h-diff').addEventListener('click', e => {
+          const b = e.target.closest('[data-hdiff]'); if (!b) return;
+          hidden.diff = +b.dataset.hdiff;
+          $$('#h-diff button').forEach(x => x.classList.toggle('on', x === b));
+        });
+        $('#h-days').addEventListener('click', e => {
+          const b = e.target.closest('[data-hday]'); if (!b) return;
+          b.classList.toggle('on');
+        });
+        $('#h-save').addEventListener('click', () => {
+          const name = $('#h-name').value.trim();
+          if (!name) { UI.toast('اكتب اسم العادة الأول', 'error', '✏️'); $('#h-name').focus(); return; }
+          const dayOn = $$('#h-days .chip.on').map(x => +x.dataset.hday);
+          if (!dayOn.length) { UI.toast('اختار يوم واحد على الأقل', 'error', '📅'); return; }
+          const data = {
+            name, icon: hidden.icon, color: hidden.color, type: hidden.type,
+            target: hidden.type === 'count' ? S.clamp(parseInt($('#h-target').value, 10) || 1, 1, 999) : 1,
+            unit: $('#h-unit') ? $('#h-unit').value.trim().slice(0, 12) : '',
+            days: dayOn.length === 7 ? 'all' : dayOn,
+            difficulty: hidden.diff,
+            reminder: $('#h-rem').value || ''
+          };
+          if (isEdit) { S.updateHabit(habit.id, data); UI.toast('تم حفظ التعديلات', 'good'); }
+          else { S.addHabit(data); UI.toast('اتضافت العادة ✨', 'good', '🌱'); }
+          UI.close(); App.render();
+        });
+        if (isEdit) {
+          $('#h-del').addEventListener('click', () => {
+            UI.confirm('حذف العادة؟', 'هيتشال تاريخ العادة دي من كل الأيام. الأفضل تستخدم الأرشفة لو مش متأكد.', 'حذف نهائي', true, () => {
+              S.deleteHabit(habit.id); UI.toast('اتحذفت', 'error', '🗑️'); App.render();
+            });
+          });
+        }
+      }
+    });
+  };
+
+  /* ---------------- quick menu ---------------- */
+  UI.quickMenu = function (id, dateStr) {
+    const h = S.habitById(id); if (!h) return;
+    const stt = S.statusOn(dateStr, h);
+    UI.modal(`
+      <h3>${h.icon} ${esc(h.name)}</h3>
+      <p class="msub">${esc((!h.days || h.days === 'all') ? 'كل يوم' : h.days.map(d => S.DAY_NAMES[d]).join('، '))} · ${(D.DIFFICULTY[h.difficulty] || D.DIFFICULTY[1]).label}</p>
+      <div class="sec-list">
+        <button class="sec-item" data-qedit="1"><span class="si">✏️</span><span class="st"><b>تعديل العادة</b><span>الاسم، الأيام، التذكير، الصعوبة</span></span><span class="arrow">›</span></button>
+        <button class="sec-item" data-qskip="1"><span class="si">⏭️</span><span class="st"><b>${stt === 'skipped' ? 'إلغاء التخطي' : 'تخطي اليوم بعذر'}</b><span>السلسلة مش هتتكسر، بس مفيش نقاط</span></span><span class="arrow">›</span></button>
+        <button class="sec-item" data-qshield="1"><span class="si">🛡️</span><span class="st"><b>حماية اليوم بدرع</b><span>عندك ${num(S.state.shields)} درع · كل درع بيحمي يوم فايت</span></span><span class="arrow">›</span></button>
+        <button class="sec-item" data-qarch="1"><span class="si">📦</span><span class="st"><b>أرشفة العادة</b><span>تختفي من يومك، وتاريخها يفضل محفوظ</span></span><span class="arrow">›</span></button>
+      </div>
+      <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>
+    `, {
+      onOpen() {
+        $('[data-qedit]').addEventListener('click', () => { UI.close(); UI.habitEditor(h); });
+        $('[data-qskip]').addEventListener('click', () => { S.skip(dateStr, id); UI.close(); UI.toast(stt === 'skipped' ? 'اتلغى التخطي' : 'اتخطى اليوم بعذر', '', '⏭️'); App.render(); });
+        $('[data-qshield]').addEventListener('click', () => {
+          if (S.useShield(dateStr, id)) { UI.close(); UI.toast('اليوم ده محمي بالدرع 🛡️', 'good'); App.render(); }
+          else UI.toast('مفيش دروع كفاية. تقدر تشتري درع من صفحة الإحصائيات.', 'error', '🛡️');
+        });
+        $('[data-qarch]').addEventListener('click', () => {
+          S.archiveHabit(id, true); UI.close(); UI.toast('اتأرشفت', '', '📦'); App.render();
+        });
+      }
+    });
+  };
+
+  /* ---------------- badge detail ---------------- */
+  UI.badgeDetail = function (id) {
+    const b = D.BADGES.find(x => x.id === id); if (!b) return;
+    const st = S.state, s = S.computeStats();
+    const on = !!st.badges[b.id];
+    const val = Math.min(s[b.metric] || 0, b.goal);
+    UI.modal(`
+      <div style="text-align:center;padding:8px 0 4px">
+        <div style="font-size:52px;filter:${on ? 'none' : 'grayscale(1) opacity(.4)'}">${b.icon}</div>
+        <h3 style="margin-top:6px">${esc(b.name)}</h3>
+        <p class="msub" style="margin-bottom:10px">${esc(b.desc)}</p>
+        <div class="mini-bar" style="max-width:220px;margin:0 auto"><i style="width:${on ? 100 : Math.round((val / b.goal) * 100)}%"></i></div>
+        <div class="card-sub" style="margin-top:8px">${on ? 'مفتوح في ' + num(st.badges[b.id]) : num(val) + ' من ' + num(b.goal)}</div>
+      </div>
+      <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>
+    `);
+  };
+
+  /* ---------------- share helpers ---------------- */
+  function shareOrCopy(text, title) {
+    if (navigator.share) {
+      navigator.share({ title: title || 'عاداتي', text }).catch(() => {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => UI.toast('اتنسخ ✅', 'good', '📋')).catch(() => UI.toast('مش قادر أنسخ، اختار النص يدوي', 'error'));
+    }
+  }
+  UI.shareModal = function (title, text, link) {
+    UI.modal(`
+      <h3>${esc(title)}</h3>
+      <p class="msub">ابعت اللينك ده لصاحبك. أول ما يفتحه، التطبيق بيعرض التحدي ويقدر يقبله.</p>
+      <div class="field"><label>اللينك</label>
+        <input class="input" id="sh-link" readonly value="${esc(link)}" /></div>
+      <div class="btn-row">
+        <button class="btn primary" id="sh-wa" style="flex:1">واتساب</button>
+        <button class="btn" id="sh-copy" style="flex:1">نسخ</button>
+      </div>
+      <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>
+    `, {
+      onOpen() {
+        $('#sh-wa').addEventListener('click', () => window.open(window.Chal.waLink(text + '\n' + link), '_blank'));
+        $('#sh-copy').addEventListener('click', () => {
+          const inp = $('#sh-link'); inp.select();
+          if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => UI.toast('اتنسخ ✅', 'good', '📋')).catch(() => {});
+          else { try { document.execCommand('copy'); UI.toast('اتنسخ ✅', 'good', '📋'); } catch (e) {} }
+        });
+      }
+    });
+  };
+
+  /* ---------------- export / import ---------------- */
+  UI.exportFile = function () {
+    const data = S.exportJSON();
+    const blob = new Blob([data], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'aadati-backup-' + S.today() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    UI.toast('اتعملت النسخة الاحتياطية', 'good', '💾');
+  };
+
+  UI.importFile = function () {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'application/json,.json';
+    inp.addEventListener('change', () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      const fr = new FileReader();
+      fr.onload = () => {
+        try {
+          S.importJSON(String(fr.result));
+          UI.toast('تم استرجاع البيانات ✅', 'good', '📥');
+          App.render();
+        } catch (e) { UI.toast('الملف مش صالح', 'error', '⚠️'); }
+      };
+      fr.readAsText(f);
+    });
+    inp.click();
+  };
+
+  /* ---------------- demo data ---------------- */
+  UI.seedDemo = function () {
+    S.reset();
+    const names = [
+      { name: 'شرب 8 أكواب ماء', icon: '💧', color: '#4fc3f7', type: 'count', target: 8, unit: 'كوب', difficulty: 1 },
+      { name: 'قراءة 10 صفحات', icon: '📖', color: '#63a9ff', difficulty: 2 },
+      { name: 'رياضة 20 دقيقة', icon: '🏃', color: '#ff8a65', difficulty: 2 },
+      { name: 'أذكار الصباح', icon: '📿', color: '#a98bff', difficulty: 1 },
+      { name: 'نوم قبل 12', icon: '🌙', color: '#7986cb', difficulty: 2 }
+    ];
+    names.forEach(n => S.addHabit(n));
+    const st = S.state;
+    st.profile.name = st.profile.name || 'محمد';
+    st.profile.onboarded = true;
+    // 24 days of history with a realistic pattern
+    for (let i = 24; i >= 0; i--) {
+      const d = S.dkey(S.addDays(new Date(), -i));
+      const luck = Math.random();
+      const rate = i > 18 ? 0.45 : i > 10 ? 0.7 : 0.85;
+      st.habits.forEach(h => {
+        if (!S.scheduledOn(h, d)) return;
+        if (Math.random() < rate) {
+          if (!st.log[d]) st.log[d] = {};
+          st.log[d][h.id] = h.target || 1;
+        }
+      });
+      if (st.log[d] && luck > .6) {
+        st.log[d].__demo = 1; delete st.log[d].__demo;
+      }
+    }
+    // xp/coins roughly matching
+    let done = 0;
+    Object.keys(st.log).forEach(k => Object.keys(st.log[k]).forEach(id => {
+      const h = S.habitById(id); if (h && st.log[k][id] >= (h.target || 1)) done++;
+    }));
+    st.xp = done * 18; st.coins = done * 5; st.coinsEarned = st.coins; st.shields = 1;
+    st.bestStreak = 12;
+    S.checkBadges();
+    S.save();
+    UI.toast('اتحمّلت بيانات تجريبية', 'good', '🧪');
+    App.go('#/today');
+    App.render();
+  };
+
+  /* ---------------- challenge actions ---------------- */
+  let pendingDays = 7;
+  UI.challengeById = function (id) {
+    return (S.state.challenges.created || []).find(c => c.id === id) ||
+      (S.state.challenges.joined || []).find(c => c.id === id);
+  };
+  UI.shareChallenge = function (id) {
+    const c = UI.challengeById(id); if (!c) return;
+    const payload = window.Chal.challengePayload(c);
+    const link = window.Chal.link(payload);
+    const text = `تحدّي «${c.habit}» لمدة ${c.days} يوم من ${S.state.profile.name || 'صديقك'} 💪\nافتح اللينك وسجّل كل يوم:`;
+    UI.shareModal('ابعت التحدي', text, link);
+  };
+  UI.sendResult = function (id) {
+    const j = (S.state.challenges.joined || []).find(x => x.id === id);
+    if (!j) { UI.toast('التحدي مش موجود', 'error'); return; }
+    const h = S.state.habits.find(x => x.id === j.habitId);
+    if (!h) { UI.toast('العادة المرتبطة اتشالت', 'error'); return; }
+    let done = 0;
+    for (let i = 0; i < 400; i++) {
+      const k = S.dkey(S.addDays(S.parseKey(j.start), i));
+      if (k > S.today()) break;
+      const stt = S.statusOn(k, h);
+      if (stt === 'done' || stt === 'shielded') done++;
+    }
+    const score = done * 10;
+    const payload = window.Chal.resultPayload({ id: j.id, from: S.state.profile.name || 'صديق', habit: j.habit, score, done, days: j.days });
+    const link = window.Chal.link(payload);
+    const text = `نتيجتي في تحدي «${j.habit}»: ${done} من ${j.days} يوم (${score} نقطة) 🥊\nافتح اللينك عندك عشان تتسجل في لوحة المتصدرين:`;
+    UI.shareModal('ابعت نتيجتك', text, link);
+  };
+  UI.recordResult = function (p) {
+    const st = S.state;
+    if (!st.challenges.board[p.id]) st.challenges.board[p.id] = [];
+    const rows = st.challenges.board[p.id];
+    const existing = rows.find(r => r.name === p.from && r.at === p.at);
+    if (!existing) rows.push({ name: p.from, score: p.score, done: p.done, days: p.days, at: p.at, me: false });
+    // make sure the challenge itself exists so the board can render
+    const known = (st.challenges.created || []).find(c => c.id === p.id);
+    if (!known) {
+      st.challenges.created.push({ id: p.id, habit: p.habit, icon: '🤝', days: p.days, start: S.today(), imported: true, createdAt: Date.now() });
+    }
+    S.save();
+  };
+
+  /* ---------------- accept challenge ---------------- */
+  UI.acceptChallenge = function (p) {
+    const st = S.state;
+    if ((st.challenges.joined || []).some(j => j.id === p.id)) { App.go('#/today'); return; }
+    const h = S.addHabit({
+      name: p.habit, icon: p.icon || '🥊', color: '#a98bff',
+      difficulty: 2, days: 'all', type: 'simple'
+    });
+    st.challenges.joined.push({ id: p.id, habitId: h.id, from: p.from, habit: p.habit, icon: p.icon || '🥊', days: p.days, start: p.start, joinedAt: Date.now() });
+    st.profile.onboarded = true;
+    S.checkBadges();
+    S.save();
+    UI.toast('قبلت التحدي 💪 سجّل النهارده', 'good', '🥊');
+    UI.confetti();
+    App.go('#/today');
+    App.render();
+  };
+
+  /* ---------------- welcome ---------------- */
+  let pickedTpl = [];
+  UI.finishWelcome = function (skip) {
+    const st = S.state;
+    const nameEl = $('#w-name');
+    st.profile.name = (nameEl ? nameEl.value.trim().slice(0, 30) : '') || st.profile.name;
+    const t = $('#w-time');
+    if (t && t.value) st.profile.reminderTime = t.value;
+    if (!skip) {
+      pickedTpl.forEach(i => {
+        const tp = D.TEMPLATES[i];
+        S.addHabit({ name: tp.name, icon: tp.icon, color: tp.color, type: tp.type, target: tp.target, unit: tp.unit, difficulty: tp.difficulty });
+      });
+    }
+    st.profile.onboarded = true;
+    S.save();
+    UI.toast('أهلًا بيك 🌱', 'good', '🎉');
+    App.go('#/today');
+    App.render();
+  };
+
+  /* ---------------- global events ---------------- */
+  document.addEventListener('click', function (e) {
+    const t = e.target;
+    const closest = sel => t.closest(sel);
+
+    if (closest('[data-close]')) { UI.close(); return; }
+
+    const nav = closest('[data-nav]');
+    if (nav) { App.go(nav.dataset.nav); return; }
+
+    const check = closest('[data-check]');
+    if (check) {
+      const id = check.dataset.check, date = check.dataset.date;
+      const res = S.toggle(date, id);
+      if (res.type === 'done' || res.type === 'partial') {
+        UI.sound('done'); UI.haptic(18);
+        if (res.type === 'partial') UI.toast(`${num(res.count)} / ${num(res.target)} — كمّل`, '', '💧');
+      } else if (res.type === 'undone') { UI.sound('tap'); }
+      if (res.perfect) {
+        UI.confetti(true); UI.sound('badge');
+        UI.toast('يوم كامل! كل العادات اتعملت 🎉', 'gold', '☀️');
+      }
+      if (res.leveled) { UI.toast(`وصلت للمستوى ${num(res.level)} — ${res.level.title}`, 'gold', '⭐'); UI.confetti(true); }
+      if (res.badges && res.badges.length) {
+        res.badges.forEach((b, i) => setTimeout(() => { UI.toast(`وسم جديد: ${b.name}`, 'gold', b.icon); UI.sound('badge'); }, 220 * (i + 1)));
+      }
+      App.render();
+      return;
+    }
+
+    const day = closest('[data-day]');
+    if (day) { App.opts.date = day.dataset.day; App.render(); return; }
+
+    const menu = closest('[data-menu]');
+    if (menu) { UI.quickMenu(menu.dataset.menu, App.opts.date || S.today()); return; }
+
+    const edit = closest('[data-edit]');
+    if (edit) { UI.habitEditor(S.habitById(edit.dataset.edit)); return; }
+
+    const mv = closest('[data-move]');
+    if (mv) { S.reorder(mv.dataset.move, +mv.dataset.dir); App.render(); return; }
+
+    const tpl = closest('[data-tpl]');
+    if (tpl) {
+      const tp = D.TEMPLATES[+tpl.dataset.tpl];
+      S.addHabit({ name: tp.name, icon: tp.icon, color: tp.color, type: tp.type, target: tp.target, unit: tp.unit, difficulty: tp.difficulty });
+      UI.toast(`اتضافت: ${tp.name}`, 'good', tp.icon);
+      UI.haptic(); App.render();
+      return;
+    }
+
+    const wtpl = closest('[data-wtpl]');
+    if (wtpl) {
+      const i = +wtpl.dataset.wtpl;
+      const idx = pickedTpl.indexOf(i);
+      if (idx === -1) pickedTpl.push(i); else pickedTpl.splice(idx, 1);
+      wtpl.classList.toggle('on');
+      return;
+    }
+
+    const badge = closest('[data-badge]');
+    if (badge) { UI.badgeDetail(badge.dataset.badge); return; }
+
+    const bf = closest('[data-bfilter]');
+    if (bf) { App.filter = bf.dataset.bfilter; App.render(); return; }
+
+    const daysBtn = closest('[data-days]');
+    if (daysBtn) {
+      pendingDays = +daysBtn.dataset.days;
+      $$('#ch-days .chip').forEach(c => c.classList.toggle('on', c === daysBtn));
+      return;
+    }
+
+    const shareChal = closest('[data-share-chal]');
+    if (shareChal) { UI.shareChallenge(shareChal.dataset.shareChal); return; }
+
+    const copyChal = closest('[data-copy-chal]');
+    if (copyChal) {
+      const c = UI.challengeById(copyChal.dataset.copyChal);
+      if (!c) return;
+      const link = window.Chal.link(window.Chal.challengePayload(c));
+      if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => UI.toast('اتنسخ اللينك ✅', 'good', '🔗')).catch(() => UI.toast('مش قادر أنسخ', 'error'));
+      return;
+    }
+
+    const sendRes = closest('[data-send-result]');
+    if (sendRes) { UI.sendResult(sendRes.dataset.sendResult); return; }
+
+    const accept = closest('[data-accept-chal]');
+    if (accept && App.pendingChallenge) { UI.acceptChallenge(App.pendingChallenge); return; }
+
+    const unarch = closest('[data-unarchive]');
+    if (unarch) { S.archiveHabit(unarch.dataset.unarchive, false); UI.toast('رجعت العادة', 'good'); App.render(); return; }
+
+    const themeBtn = closest('[data-set-theme]');
+    if (themeBtn) {
+      S.state.profile.theme = themeBtn.dataset.setTheme; S.save(); App.applyTheme(); App.render(); return;
+    }
+
+    const toggle = closest('[data-toggle]');
+    if (toggle) {
+      const key = toggle.dataset.toggle;
+      if (key === 'digits') {
+        S.state.profile.digits = S.state.profile.digits === 'arabic' ? 'western' : 'arabic';
+      } else {
+        S.state.profile[key] = !S.state.profile[key];
+      }
+      S.save();
+      if (key === 'reminders' && S.state.profile.reminders) App.askNotify();
+      App.render();
+      return;
+    }
+
+    const act = closest('[data-act]');
+    if (!act) return;
+    const a = act.dataset.act;
+    if (a === 'add-habit') UI.habitEditor(null);
+    else if (a === 'buy-shield') {
+      if (S.buyShield()) { UI.toast('اتشترى درع حماية 🛡️', 'good'); UI.sound('badge'); }
+      else UI.toast(`محتاج ${num(D.SHIELD_COST)} عملة. عندك ${num(S.state.coins)}.`, 'error', '🪙');
+      App.render();
+    } else if (a === 'share-progress') {
+      const s = S.computeStats();
+      shareOrCopy(`أنا في المستوى ${s.level} في تطبيق عاداتي 🔥\n${s.totalDone} عادة مكتملة · أطول سلسلة ${s.bestStreak} يوم · ${s.perfectDays} يوم مثالي.\nجرّبه: ${window.Chal.base()}`, 'تقدّمي في عاداتي');
+    } else if (a === 'install') {
+      if (window.__installPrompt) {
+        window.__installPrompt.prompt();
+        window.__installPrompt.userChoice.then(() => { window.__installPrompt = null; });
+      } else {
+        UI.modal(`<h3>تثبيت التطبيق</h3>
+          <p class="msub">التطبيق بيشتغل من المتصفح، وتقدر تثبّته على الشاشة الرئيسية كتطبيق مستقل.</p>
+          <div class="sec-list">
+            <div class="sec-item"><span class="si">🤖</span><span class="st"><b>أندرويد (كروم)</b><span>دوس على النقط الثلاثة فوق ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</span></span></div>
+            <div class="sec-item"><span class="si">🍎</span><span class="st"><b>آيفون (سفاري)</b><span>دوس على زر المشاركة ← «إضافة إلى الشاشة الرئيسية».</span></span></div>
+            <div class="sec-item"><span class="si">💻</span><span class="st"><b>كمبيوتر</b><span>فيه أيقونة تثبيت في شريط العنوان.</span></span></div>
+          </div>
+          <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
+      }
+    } else if (a === 'export') UI.exportFile();
+    else if (a === 'import') UI.importFile();
+    else if (a === 'demo') UI.confirm('بيانات تجريبية', 'هيتم مسح البيانات الحالية وتحميل 25 يوم تجريبي. متأكد؟', 'حمّل التجربة', true, UI.seedDemo);
+    else if (a === 'reset') UI.confirm('مسح كل البيانات', 'هيتشال كل سجلّك وعاداتك وأوسمتك نهائيًا. الأفضل تصدّر نسخة احتياطية الأول.', 'امسح كل حاجة', true, () => {
+      S.reset(); App.go('#/welcome'); App.render();
+    });
+    else if (a === 'create-challenge') {
+      const nameEl = $('#ch-name');
+      const habit = (nameEl && nameEl.value.trim()) || 'عادة يومية';
+      const st = S.state;
+      const own = st.habits.find(h => h.name === habit);
+      const id = 'c' + Date.now().toString(36);
+      const c = {
+        id, habit, icon: own ? own.icon : '🤝', days: pendingDays,
+        start: S.today(), createdAt: Date.now()
+      };
+      st.challenges.created.push(c);
+      st.challenges.board[id] = st.challenges.board[id] || [];
+      S.checkBadges();
+      S.save();
+      UI.shareChallenge(id);
+      App.render();
+    } else if (a === 'finish-welcome') UI.finishWelcome(false);
+    else if (a === 'skip-welcome') UI.finishWelcome(true);
+  });
+
+  document.addEventListener('change', function (e) {
+    const t = e.target;
+    if (t.id === 'set-name') { S.state.profile.name = t.value.trim().slice(0, 30); S.save(); App.render(); }
+    if (t.id === 'set-reminder') { S.state.profile.reminderTime = t.value || '20:00'; S.save(); UI.toast('اتحفظ وقت التذكير', 'good', '⏰'); }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') UI.close();
+  });
+
+  window.addEventListener('resize', function () {
+    const cv = $('#fx'); if (cv) { cv.width = 0; cv.height = 0; }
+  });
+
+  window.UI = UI;
+})();

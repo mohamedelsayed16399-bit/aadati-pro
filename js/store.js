@@ -1,0 +1,431 @@
+/* ============================================================
+   عاداتي — التخزين والمنطق (بدون أي خادم)
+   ============================================================ */
+(function () {
+  const KEY = 'aadati.v1';
+  const BAK = 'aadati.bak.';
+  const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const DAY_SHORT = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+  const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  const pad = n => (n < 10 ? '0' + n : '' + n);
+  const dkey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parseKey = k => { const p = String(k).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  const today = () => dkey(new Date());
+  const addDays = (d, n) => { const x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; };
+  const diffDays = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 86400000);
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const uid = () => 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  function blank() {
+    return {
+      v: 1,
+      profile: {
+        name: '', createdAt: today(), theme: 'dark', digits: 'western', sound: true,
+        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6
+      },
+      habits: [],
+      log: {},
+      xp: 0, coins: 0, shields: 0, coinsEarned: 0,
+      bestStreak: 0, bestStreakDate: '',
+      badges: {},
+      bonuses: {},
+      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0 },
+      challenges: { created: [], joined: [], board: {} },
+      notified: {},
+      lastDone: '',
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  function merge(base, saved) {
+    if (!saved || typeof saved !== 'object') return base;
+    const out = base;
+    Object.keys(base).forEach(k => {
+      if (saved[k] === undefined || saved[k] === null) return;
+      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) {
+        out[k] = merge(base[k], saved[k]);
+      } else {
+        out[k] = saved[k];
+      }
+    });
+    // keep unknown extra keys (future versions)
+    Object.keys(saved).forEach(k => { if (out[k] === undefined) out[k] = saved[k]; });
+    return out;
+  }
+
+  let state = blank();
+  let storageOk = true;
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      state = raw ? merge(blank(), JSON.parse(raw)) : blank();
+    } catch (e) {
+      storageOk = false;
+      state = blank();
+    }
+    return state;
+  }
+
+  function save() {
+    state.updatedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      const bk = BAK + today();
+      if (!localStorage.getItem(bk)) {
+        localStorage.setItem(bk, JSON.stringify(state));
+        // keep only 3 newest backups
+        const keys = Object.keys(localStorage).filter(k => k.indexOf(BAK) === 0).sort();
+        while (keys.length > 3) { localStorage.removeItem(keys.shift()); }
+      }
+    } catch (e) { storageOk = false; }
+  }
+
+  /* ---------------- habits & days ---------------- */
+  const habitById = id => state.habits.find(h => h.id === id);
+
+  function scheduledOn(habit, dateStr) {
+    if (habit.createdAt && dateStr < habit.createdAt) return false;
+    if (habit.archivedAt && dateStr >= habit.archivedAt) return false;
+    if (!habit.days || habit.days === 'all') return true;
+    return habit.days.indexOf(parseKey(dateStr).getDay()) !== -1;
+  }
+
+  function countOn(dateStr, habitId) {
+    const row = state.log[dateStr];
+    if (!row) return 0;
+    const v = row[habitId];
+    return typeof v === 'number' ? v : 0;
+  }
+
+  function statusOn(dateStr, habit) {
+    if (!scheduledOn(habit, dateStr)) return 'off';
+    const v = countOn(dateStr, habit.id);
+    if (v === -1) return 'skipped';
+    if (v === -2) return 'shielded';
+    const target = habit.target || 1;
+    if (v >= target) return 'done';
+    if (v > 0) return 'partial';
+    return dateStr > today() ? 'future' : 'missed';
+  }
+
+  function dayProgress(dateStr) {
+    let done = 0, total = 0, skipped = 0;
+    state.habits.forEach(h => {
+      if (!scheduledOn(h, dateStr)) return;
+      const st = statusOn(dateStr, h);
+      if (st === 'done' || st === 'shielded') done++;
+      else if (st === 'skipped') { skipped++; }
+      total++;
+    });
+    return { done, total: total - skipped, skipped, pct: total - skipped > 0 ? done / (total - skipped) : 0 };
+  }
+
+  function streakOf(habit) {
+    let streak = 0, cursor = new Date();
+    let todayCounts = scheduledOn(habit, dkey(cursor));
+    // if today is scheduled and not done yet, the streak is still alive from yesterday
+    if (todayCounts && statusOn(dkey(cursor), habit) !== 'done' && statusOn(dkey(cursor), habit) !== 'shielded') {
+      cursor = addDays(cursor, -1);
+    }
+    for (let i = 0; i < 800; i++) {
+      const k = dkey(cursor);
+      if (k < (habit.createdAt || '2000-01-01')) break;
+      if (!scheduledOn(habit, k)) { cursor = addDays(cursor, -1); continue; }
+      const st = statusOn(k, habit);
+      if (st === 'done' || st === 'shielded') { streak++; cursor = addDays(cursor, -1); continue; }
+      if (st === 'skipped') { cursor = addDays(cursor, -1); continue; }
+      break;
+    }
+    return streak;
+  }
+
+  /* ---------------- xp / levels ---------------- */
+  function levelStart(n) { return Math.round(80 * Math.pow(n - 1, 1.5)); }
+  function levelInfo(xp) {
+    let level = 1;
+    while (level < DATA.LEVELS.length && xp >= levelStart(level + 1)) level++;
+    const cur = levelStart(level);
+    const next = level < DATA.LEVELS.length ? levelStart(level + 1) : null;
+    const span = next ? next - cur : 1;
+    return {
+      level, title: DATA.LEVELS[level - 1], cur, next, xp,
+      into: xp - cur, span, pct: next ? clamp((xp - cur) / span, 0, 1) : 1,
+      remain: next ? Math.max(0, next - xp) : 0
+    };
+  }
+
+  /* ---------------- stats ---------------- */
+  function computeStats() {
+    let totalDone = 0, activeSet = {}, best = 0;
+    Object.keys(state.log).forEach(k => {
+      const row = state.log[k];
+      Object.keys(row).forEach(hid => {
+        const h = habitById(hid);
+        if (!h) return;
+        const v = row[hid];
+        if (v > 0) { totalDone += v >= (h.target || 1) ? 1 : 0; activeSet[k] = 1; }
+      });
+    });
+    state.habits.forEach(h => { best = Math.max(best, streakOf(h)); });
+    if (best > (state.bestStreak || 0)) { state.bestStreak = best; }
+    const perfectDays = Object.keys(state.bonuses).length;
+    const li = levelInfo(state.xp);
+    const board = state.challenges.board || {};
+    let won = 0;
+    Object.keys(board).forEach(cid => {
+      const rows = board[cid] || [];
+      if (!rows.length) return;
+      const mine = rows.filter(r => r.me);
+      if (!mine.length) return;
+      const top = Math.max.apply(null, rows.map(r => r.score || 0));
+      if (mine[0].score >= top && rows.length > 1) won++;
+    });
+    return {
+      totalDone, activeDays: Object.keys(activeSet).length, bestStreak: best,
+      perfectDays, level: li.level, xp: state.xp, coins: state.coins,
+      coinsEarned: state.coinsEarned, habitCount: state.habits.filter(h => !h.archivedAt).length,
+      challengesCreated: (state.challenges.created || []).length,
+      challengesJoined: (state.challenges.joined || []).length,
+      challengesWon: won,
+      earlyCount: state.counters.early || 0, nightCount: state.counters.night || 0,
+      comebacks: state.counters.comebacks || 0,
+      weekendPerfect: state.counters.weekendPerfect || 0,
+      shieldsUsed: state.counters.shieldsUsed || 0,
+      perfectWeeks: countPerfectWeeks()
+    };
+  }
+
+  function countPerfectWeeks() {
+    // consecutive 7-day windows (Saturday start) where every day is perfect
+    const days = Object.keys(state.bonuses).sort();
+    if (!days.length) return 0;
+    let weeks = 0, run = 0, prev = null;
+    days.forEach(d => {
+      const wd = parseKey(d).getDay();
+      if (prev && diffDays(prev, d) === 1) { run++; } else { run = 1; }
+      prev = d;
+      if (run === 7) weeks++;
+    });
+    return weeks;
+  }
+
+  /* ---------------- mutations ---------------- */
+  function checkBadges() {
+    const st = computeStats();
+    const unlocked = [];
+    DATA.BADGES.forEach(b => {
+      if (state.badges[b.id]) return;
+      const val = st[b.metric] || 0;
+      if (val >= b.goal) { state.badges[b.id] = today(); unlocked.push(b); }
+    });
+    return unlocked;
+  }
+
+  function addXp(n) {
+    const before = levelInfo(state.xp).level;
+    state.xp = Math.max(0, state.xp + n);
+    const after = levelInfo(state.xp).level;
+    return { leveled: after > before, level: after };
+  }
+
+  function addCoins(n) {
+    state.coins = Math.max(0, state.coins + n);
+    if (n > 0) state.coinsEarned = (state.coinsEarned || 0) + n;
+  }
+
+  // returns {type:'done'|'undone'|'partial'|'skip', ...}
+  function toggle(dateStr, habitId) {
+    const h = habitById(habitId);
+    if (!h) return { type: 'error' };
+    const target = h.target || 1;
+    const cur = countOn(dateStr, habitId);
+    if (!state.log[dateStr]) state.log[dateStr] = {};
+    const row = state.log[dateStr];
+    const diff = DATA.DIFFICULTY[h.difficulty] || DATA.DIFFICULTY[1];
+    const res = { type: 'done', habit: h };
+
+    if (cur >= target) {
+      // undo one step
+      row[habitId] = target > 1 ? target - 1 : 0;
+      addXp(-diff.xp);
+      addCoins(-diff.coins);
+      res.type = 'undone';
+      if (row[habitId] === 0) delete row[habitId];
+    } else if (cur === -1 || cur === -2) {
+      row[habitId] = 1;
+      addXp(diff.xp); addCoins(diff.coins);
+      res.type = 'done';
+    } else {
+      const next = cur + 1;
+      row[habitId] = next;
+      res.type = next >= target ? 'done' : 'partial';
+      res.count = next; res.target = target;
+      if (next >= target) {
+        addXp(diff.xp); addCoins(diff.coins);
+        const hour = new Date().getHours();
+        if (hour < 7) state.counters.early++;
+        if (hour >= 23) state.counters.night++;
+        const last = state.lastDone;
+        if (last && diffDays(last, dateStr) >= 7) state.counters.comebacks++;
+        if (dateStr >= state.lastDone) state.lastDone = dateStr;
+      }
+    }
+    if (row[habitId] === 0) delete row[habitId];
+    if (!Object.keys(row).length) delete state.log[dateStr];
+
+    // perfect day bonus
+    res.perfect = false;
+    if (res.type === 'done' && !state.bonuses[dateStr]) {
+      const p = dayProgress(dateStr);
+      if (p.total > 0 && p.done >= p.total) {
+        state.bonuses[dateStr] = true;
+        addXp(DATA.PERFECT_BONUS.xp);
+        addCoins(DATA.PERFECT_BONUS.coins);
+        res.perfect = true;
+        const wd = parseKey(dateStr).getDay();
+        if (wd === 5 || wd === 6) state.counters.weekendPerfect++;
+      }
+    }
+    state.bestStreak = Math.max(state.bestStreak || 0, streakOf(h));
+    const lvl = levelInfo(state.xp);
+    res.badges = checkBadges();
+    res.level = lvl;
+    res.streak = streakOf(h);
+    save();
+    return res;
+  }
+
+  function skip(dateStr, habitId) {
+    const h = habitById(habitId);
+    if (!h) return;
+    if (!state.log[dateStr]) state.log[dateStr] = {};
+    const cur = countOn(dateStr, habitId);
+    state.log[dateStr][habitId] = cur === -1 ? 0 : -1;
+    if (!state.log[dateStr][habitId]) delete state.log[dateStr][habitId];
+    if (!Object.keys(state.log[dateStr]).length) delete state.log[dateStr];
+    save();
+  }
+
+  function useShield(dateStr, habitId) {
+    const h = habitById(habitId);
+    if (!h || state.shields <= 0) return false;
+    if (!state.log[dateStr]) state.log[dateStr] = {};
+    state.log[dateStr][habitId] = -2;
+    state.shields--;
+    state.counters.shieldsUsed++;
+    save();
+    return true;
+  }
+
+  function buyShield() {
+    if (state.coins < DATA.SHIELD_COST) return false;
+    state.coins -= DATA.SHIELD_COST;
+    state.shields = (state.shields || 0) + 1;
+    save();
+    return true;
+  }
+
+  // auto-consume a shield for yesterday's single missed day
+  function autoShield() {
+    if (!state.shields) return [];
+    const used = [];
+    const y = dkey(addDays(new Date(), -1));
+    state.habits.forEach(h => {
+      if (!scheduledOn(h, y)) return;
+      const st = statusOn(y, h);
+      if (st !== 'missed') return;
+      const before = streakOf(h);
+      if (before < 2) return;
+      if (useShield(y, h.id)) used.push(h.name);
+    });
+    if (used.length) save();
+    return used;
+  }
+
+  function addHabit(data) {
+    const h = {
+      id: uid(),
+      name: String(data.name || '').trim().slice(0, 60),
+      icon: data.icon || '⭐',
+      color: data.color || '#1fd0a6',
+      type: data.type === 'count' ? 'count' : 'simple',
+      target: data.type === 'count' ? clamp(parseInt(data.target, 10) || 1, 1, 999) : 1,
+      unit: data.unit || '',
+      days: data.days && data.days !== 'all' ? data.days.slice() : 'all',
+      difficulty: clamp(parseInt(data.difficulty, 10) || 1, 1, 3),
+      reminder: data.reminder || '',
+      createdAt: today(),
+      archivedAt: null,
+      order: state.habits.length
+    };
+    state.habits.push(h);
+    save();
+    return h;
+  }
+
+  function updateHabit(id, data) {
+    const h = habitById(id);
+    if (!h) return null;
+    Object.keys(data).forEach(k => { if (k !== 'id') h[k] = data[k]; });
+    if (h.type === 'simple') h.target = 1;
+    save();
+    return h;
+  }
+
+  function deleteHabit(id) {
+    state.habits = state.habits.filter(h => h.id !== id);
+    Object.keys(state.log).forEach(d => { if (state.log[d][id] !== undefined) delete state.log[d][id]; });
+    save();
+  }
+
+  function archiveHabit(id, on) {
+    const h = habitById(id);
+    if (!h) return;
+    h.archivedAt = on ? today() : null;
+    save();
+  }
+
+  function reorder(id, dir) {
+    const list = state.habits.slice();
+    const i = list.findIndex(h => h.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    const t = list[i]; list[i] = list[j]; list[j] = t;
+    list.forEach((h, k) => { h.order = k; });
+    state.habits = list;
+    save();
+  }
+
+  function exportJSON() {
+    return JSON.stringify({ app: 'aadati', v: 1, exportedAt: new Date().toISOString(), state }, null, 2);
+  }
+
+  function importJSON(text) {
+    const parsed = JSON.parse(text);
+    const incoming = parsed && parsed.state ? parsed.state : parsed;
+    if (!incoming || !Array.isArray(incoming.habits)) throw new Error('ملف غير صالح');
+    state = merge(blank(), incoming);
+    save();
+    return state;
+  }
+
+  function reset() {
+    state = blank();
+    save();
+  }
+
+  window.Store = {
+    KEY, DAY_NAMES, DAY_SHORT, MONTHS,
+    get state() { return state; },
+    get storageOk() { return storageOk; },
+    load, save, blank,
+    today, dkey, parseKey, addDays, diffDays, clamp, uid,
+    habitById, scheduledOn, countOn, statusOn, dayProgress, streakOf,
+    levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
+    toggle, skip, useShield, buyShield, autoShield,
+    addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
+    exportJSON, importJSON, reset
+  };
+})();
