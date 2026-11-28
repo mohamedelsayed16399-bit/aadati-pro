@@ -237,8 +237,12 @@
         const saveBtn = $('#nt-save'), box = $('#nt-box');
         if (saveBtn && box) {
           saveBtn.addEventListener('click', () => {
-            const t = S.setNote(S.today(), h.id, box.value);
-            if (t) { UI.close(); App.render(); UI.habitDetail(h.id); UI.toast('اتحفظت الملاحظة', 'good', '📝'); }
+            const res = S.setNote(S.today(), h.id, box.value);
+            if (res.text) {
+              UI.close(); App.render(); UI.habitDetail(h.id);
+              UI.toast('اتحفظت الملاحظة', 'good', '📝');
+              (res.unlocked || []).forEach(b => UI.toast('وسام جديد: ' + b.name, 'good', b.icon));
+            }
             else { UI.toast('اكتب حاجة الأول', '', '📝'); box.focus(); }
           });
         }
@@ -628,6 +632,8 @@
       if (S.buyShield()) { UI.toast('اتشترى درع حماية 🛡️', 'good'); UI.sound('badge'); }
       else UI.toast(`محتاج ${num(D.SHIELD_COST)} عملة. عندك ${num(S.state.coins)}.`, 'error', '🪙');
       App.render();
+    } else if (a === 'test-notify') {
+      App.testNotify();
     } else if (a === 'share-card') {
       try {
         const canvas = window.ShareCard.draw();

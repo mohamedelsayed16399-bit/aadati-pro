@@ -183,7 +183,10 @@
       const top = Math.max.apply(null, rows.map(r => r.score || 0));
       if (mine[0].score >= top && rows.length > 1) won++;
     });
+    let notesTotal = 0;
+    Object.keys(state.notes || {}).forEach(d => { notesTotal += Object.keys(state.notes[d]).length; });
     return {
+      notesTotal,
       totalDone, activeDays: Object.keys(activeSet).length, bestStreak: best,
       perfectDays, level: li.level, xp: state.xp, coins: state.coins,
       coinsEarned: state.coinsEarned, habitCount: state.habits.filter(h => !h.archivedAt).length,
@@ -483,8 +486,9 @@
     if (!text) delete state.notes[dateStr][habitId];
     else state.notes[dateStr][habitId] = text;
     if (!Object.keys(state.notes[dateStr]).length) delete state.notes[dateStr];
+    const unlocked = checkBadges();
     save();
-    return text;
+    return { text, unlocked };
   }
 
   function notesFor(habitId, limit) {

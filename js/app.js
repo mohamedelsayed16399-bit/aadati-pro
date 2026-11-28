@@ -102,6 +102,22 @@
       Notification.requestPermission().then(p => {
         if (p === 'granted') UI.toast('تمام، هنبعتلك تذكير في وقته', 'good', '🔔');
       });
+    },
+
+    testNotify() {
+      const fire = () => {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            const n = new Notification('عاداتي — تجربة', { body: 'كده شكل التذكير. هيوصلك في نفس الوقت كل يوم.', icon: './icons/icon-192.png', tag: 'aadati-test' });
+            n.onclick = () => { window.focus(); n.close(); };
+            UI.toast('اتبعت تنبيه تجريبي', 'good', '🔔');
+            return;
+          } catch (e) { /* fall through */ }
+        }
+        UI.toast('التنبيهات مش متاحة هنا. هنبهّتك جوه التطبيق بدل كده.', '', '🔔');
+      };
+      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(fire);
+      else fire();
     }
   };
 

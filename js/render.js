@@ -677,6 +677,14 @@
       </section>
 
       <section class="section">
+        <div class="card">
+          <div class="card-sub" style="margin-bottom:6px">إزاي التذكير بيشتغل؟</div>
+          <p class="hintline" style="margin:0 0 12px">التنبيه بيوصلك والتطبيق مفتوح أو متثبت على الشاشة. لو قفلت المتصفح تمامًا مش هيوصلك، فالأحسن تثبّت التطبيق وتسيبه في الخلفية. على الآيفون لازم تضيفه للشاشة الرئيسية الأول.</p>
+          <button class="btn block" data-act="test-notify">🔔 جرّب تنبيه دلوقتي</button>
+        </div>
+      </section>
+
+      <section class="section">
         <div class="section-head"><h2>التطبيق</h2></div>
         <div class="sec-list">
           <button class="sec-item" data-act="install">
