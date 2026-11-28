@@ -467,6 +467,9 @@
     UI.toast('أهلًا بيك 🌱', 'good', '🎉');
     App.go('#/today');
     App.render();
+    if (S.state.profile.reminders && 'Notification' in window && Notification.permission === 'default') {
+      setTimeout(() => App.askNotify(), 700);
+    }
   };
 
   /* ---------------- global events ---------------- */

@@ -16,6 +16,11 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
   function pct(x) { return Math.round(x * 100); }
+  function fmtDate(k) {
+    if (!k) return '';
+    const d = S.parseKey(k);
+    return num(d.getDate()) + ' ' + S.MONTHS[d.getMonth()];
+  }
 
   function ring(p, size, stroke, color) {
     const r = (size - stroke) / 2;
@@ -424,7 +429,7 @@
           <div class="habit-ico" style="background:var(--brand-soft)">${c.icon || '🤝'}</div>
           <div style="flex:1;min-width:0">
             <div style="font-weight:900;font-size:15px">${esc(c.habit)}</div>
-            <div class="card-sub">${num(c.days)} يوم · بدأ ${num(c.start)}</div>
+            <div class="card-sub">${num(c.days)} يوم · بدأ ${fmtDate(c.start)}</div>
           </div>
         </div>
         <div class="btn-row" style="margin-top:12px">
@@ -480,7 +485,7 @@
         </div>
       </section>
 
-      ${createdCards ? `<section class="section"><div class="section-head"><h2>تحدياتك</h2><span class="hint">${num(created.length)}</span></div>${createdCards}</section>` : ''}
+      ${createdCards ? `<section class="section"><div class="section-head"><h2>تحدياتك</h2><span class="hint">${num(created.length)} تحدي</span></div>${createdCards}</section>` : ''}
       ${joinedCards ? `<section class="section"><div class="section-head"><h2>تحديات انضممت لها</h2></div>${joinedCards}</section>` : ''}
       ${(!createdCards && !joinedCards) ? `<section class="section"><div class="empty"><span class="ei">🥊</span><b>ابدأ أول تحدي</b><p>التحدي مع صديق بيرفع الالتزام أكتر من أي تذكير.</p></div></section>` : ''}
 
@@ -518,7 +523,7 @@
           <div style="font-size:46px">${p.icon || '🤝'}</div>
           <div class="card-sub" style="margin-top:6px">${esc(p.from)} تحدّاك</div>
           <div style="font-size:22px;font-weight:900;margin:6px 0">${esc(p.habit)}</div>
-          <div class="card-sub">${num(p.days)} يوم · ابدأ من ${num(p.start)}</div>
+          <div class="card-sub">${num(p.days)} يوم · ابدأ من ${fmtDate(p.start)}</div>
           <div class="divider"></div>
           ${already ? `
             <div style="font-size:14px;font-weight:800">إنت داخل التحدي بالفعل 👌</div>
