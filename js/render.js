@@ -397,6 +397,9 @@
             <div style="text-align:center"><b style="font-size:16px">${num(wk.perfect)}</b><div class="card-sub">${wk.perfect === 1 ? 'يوم كامل' : 'أيام كاملة'}</div></div>
           </div>
           <div class="card-sub" style="margin-top:10px;line-height:1.6">أفضل يوم: <b>${esc(bestDayName)}</b> · ${esc(review)}</div>
+          <div class="btn-row" style="margin-top:12px">
+            <button class="btn sm" data-act="share-week">📸 صورة آخر ٧ أيام</button>
+          </div>
         </div>
       </section>
 

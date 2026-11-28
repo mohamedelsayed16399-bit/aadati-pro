@@ -308,6 +308,46 @@
   };
 
   /* ---------------- share helpers ---------------- */
+  UI.shareImage = function (makeCanvas, filename, title, sub) {
+    let canvas, url;
+    try {
+      canvas = makeCanvas();
+      url = canvas.toDataURL('image/png');
+    } catch (e) {
+      UI.toast('تعذّر إنشاء الصورة', 'error', '🖼️');
+      return;
+    }
+    UI.modal(`<h3>${esc(title)}</h3>
+      <p class="msub">${esc(sub || '')}</p>
+      <img src="${url}" alt="${esc(title)}" style="width:100%;max-height:58vh;object-fit:contain;border-radius:18px;border:1px solid var(--line);background:var(--card)" />
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn primary" id="si-share" style="flex:1">📤 مشاركة</button>
+        <button class="btn" id="si-dl" style="flex:1">⬇️ تحميل</button>
+      </div>
+      <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>`, {
+      onOpen() {
+        const dl = document.getElementById('si-dl');
+        const doDownload = () => {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a); a.click(); a.remove();
+          UI.toast('اتحمّلت الصورة', 'good', '🖼️');
+        };
+        dl.addEventListener('click', doDownload);
+        document.getElementById('si-share').addEventListener('click', async () => {
+          try {
+            const blob = await window.ShareCard.toBlob(canvas);
+            const file = new File([blob], filename, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], text: 'تقدّمي في تطبيق عاداتي' });
+            } else doDownload();
+          } catch (e) { doDownload(); }
+        });
+      }
+    });
+  };
+
   function shareOrCopy(text, title) {
     if (navigator.share) {
       navigator.share({ title: title || 'عاداتي', text }).catch(() => {});
@@ -635,41 +675,9 @@
     } else if (a === 'test-notify') {
       App.testNotify();
     } else if (a === 'share-card') {
-      try {
-        const canvas = window.ShareCard.draw();
-        const url = canvas.toDataURL('image/png');
-        UI.modal(`<h3>بطاقة مشاركة</h3>
-          <p class="msub">صورة جاهزة للمشاركة على واتساب أو في الستوري.</p>
-          <img src="${url}" alt="بطاقة عاداتي" style="width:100%;max-height:58vh;object-fit:contain;border-radius:18px;border:1px solid var(--line);background:var(--card)" />
-          <div class="btn-row" style="margin-top:14px">
-            <button class="btn primary" id="sc-share" style="flex:1">📤 مشاركة</button>
-            <button class="btn" id="sc-dl" style="flex:1">⬇️ تحميل</button>
-          </div>
-          <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>`, {
-          onOpen() {
-            const dl = document.getElementById('sc-dl');
-            const doDownload = () => {
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = 'aadati-' + S.today() + '.png';
-              document.body.appendChild(a); a.click(); a.remove();
-              UI.toast('اتحمّلت الصورة', 'good', '🖼️');
-            };
-            dl.addEventListener('click', doDownload);
-            document.getElementById('sc-share').addEventListener('click', async () => {
-              try {
-                const blob = await window.ShareCard.toBlob(canvas);
-                const file = new File([blob], 'aadati.png', { type: 'image/png' });
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                  await navigator.share({ files: [file], text: 'تقدّمي في تطبيق عاداتي' });
-                } else doDownload();
-              } catch (e) { doDownload(); }
-            });
-          }
-        });
-      } catch (e) {
-        UI.toast('تعذّر إنشاء البطاقة', 'error', '🖼️');
-      }
+      UI.shareImage(() => window.ShareCard.draw(), 'aadati-' + S.today() + '.png', 'بطاقة مشاركة', 'صورة جاهزة للمشاركة على واتساب أو في الستوري.');
+    } else if (a === 'share-week') {
+      UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-week-' + S.today() + '.png', 'آخر ٧ أيام', 'صورة ملخص آخر ٧ أيام — نسبة الإنجاز، أيامك، وأقوى عاداتك.');
     } else if (a === 'share-progress') {
       const s = S.computeStats();
       shareOrCopy(`أنا في المستوى ${s.level} في تطبيق عاداتي 🔥\n${s.totalDone} عادة مكتملة · أطول سلسلة ${s.bestStreak} يوم · ${s.perfectDays} يوم مثالي.\nجرّبه: ${window.Chal.base()}`, 'تقدّمي في عاداتي');

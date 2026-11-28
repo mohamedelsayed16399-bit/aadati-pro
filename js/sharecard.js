@@ -159,6 +159,183 @@
     return c;
   }
 
+  function drawWeek(offset) {
+    const W = 1080, H = 1350;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const st = S.state;
+    const s = S.computeStats();
+    // rolling window: last 7 days ending today
+    const endK = S.today();
+    const startK = S.dkey(S.addDays(new Date(), -6));
+    const startD = S.parseKey(startK), endD = S.parseKey(endK);
+    let done = 0, total = 0, perfect = 0, bestDay = null, bestPct = -1;
+    for (let i = 0; i < 7; i++) {
+      const k = S.dkey(S.addDays(startD, i));
+      const pr = S.dayProgress(k);
+      done += pr.done; total += pr.total;
+      if (pr.total > 0 && pr.done >= pr.total) perfect++;
+      if (pr.total > 0 && pr.pct > bestPct) { bestPct = pr.pct; bestDay = k; }
+    }
+    const wk = { start: startK, end: endK, done, total, perfect, bestDay, pct: total ? done / total : 0 };
+
+    // background
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0e1f26');
+    bg.addColorStop(0.55, '#0a1418');
+    bg.addColorStop(1, '#081013');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    const glow = ctx.createRadialGradient(W * 0.8, H * 0.06, 0, W * 0.8, H * 0.06, W);
+    glow.addColorStop(0, 'rgba(31,208,166,.40)');
+    glow.addColorStop(0.5, 'rgba(31,208,166,.09)');
+    glow.addColorStop(1, 'rgba(31,208,166,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // header
+    ctx.fillStyle = 'rgba(255,255,255,.62)';
+    ctx.font = '600 34px ' + FONT;
+    ctx.fillText('تطبيق عاداتي · آخر ٧ أيام', W / 2, 92);
+
+    ctx.fillStyle = '#f5c451';
+    ctx.font = '700 30px ' + FONT;
+    ctx.fillText(num(startD.getDate()) + ' ' + S.MONTHS[startD.getMonth()] + ' — ' + num(endD.getDate()) + ' ' + S.MONTHS[endD.getMonth()], W / 2, 142);
+
+    // ring
+    const cx = W / 2, cy = 372, r = 168, lw = 24;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.10)';
+    ctx.lineWidth = lw;
+    ctx.stroke();
+    const startA = -Math.PI / 2;
+    const endA = startA + Math.PI * 2 * Math.max(0.001, Math.min(1, wk.pct));
+    const rg = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    rg.addColorStop(0, '#1fd0a6');
+    rg.addColorStop(1, '#0f9f7d');
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, startA, endA);
+    ctx.strokeStyle = rg;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 100px ' + FONT;
+    ctx.fillText(num(Math.round(wk.pct * 100)) + '%', cx, cy - 12);
+    ctx.fillStyle = 'rgba(255,255,255,.60)';
+    ctx.font = '600 32px ' + FONT;
+    ctx.fillText(num(wk.done) + ' من ' + num(wk.total) + ' عادة', cx, cy + 70);
+
+    // 7 day bars
+    const barW = 76, gap = 34, maxH = 150;
+    const totalW = barW * 7 + gap * 6;
+    let bx = (W - totalW) / 2;
+    const baseY = 760;
+    const order = [];
+    for (let i = 0; i < 7; i++) order.push(S.dkey(S.addDays(startD, i)));
+    order.forEach(k => {
+      const p = S.dayProgress(k);
+      const future = k > S.today();
+      const hgt = future || !p.total ? 8 : Math.max(10, Math.round(maxH * (p.done / p.total)));
+      // track
+      roundRect(ctx, bx, baseY - maxH, barW, maxH, 20);
+      ctx.fillStyle = 'rgba(255,255,255,.055)';
+      ctx.fill();
+      // fill
+      roundRect(ctx, bx, baseY - hgt, barW, hgt, 20);
+      const g2 = ctx.createLinearGradient(0, baseY - hgt, 0, baseY);
+      g2.addColorStop(0, '#2ee6a8');
+      g2.addColorStop(1, '#12a883');
+      ctx.fillStyle = future ? 'rgba(255,255,255,.08)' : g2;
+      ctx.fill();
+      // day letter
+      const dn = S.DAY_NAMES[S.parseKey(k).getDay()];
+      ctx.fillStyle = k === S.today() ? '#7ff0d3' : 'rgba(255,255,255,.55)';
+      ctx.font = (k === S.today() ? '800 ' : '600 ') + '28px ' + FONT;
+      ctx.fillText(dn.replace('ال', ''), bx + barW / 2, baseY + 34);
+      bx += barW + gap;
+    });
+
+    // stat boxes
+    const boxes = [
+      { v: num(wk.perfect), l: wk.perfect === 1 ? 'يوم كامل' : 'أيام كاملة' },
+      { v: wk.bestDay ? S.DAY_NAMES[S.parseKey(wk.bestDay).getDay()].replace('ال', '') : '—', l: 'أفضل يوم' },
+      { v: num(s.bestStreak), l: 'أطول سلسلة' }
+    ];
+    const bw = 300, bh = 140, bgap = 24;
+    let bxx = (W - (bw * 3 + bgap * 2)) / 2;
+    const byy = 848;
+    boxes.forEach(b => {
+      roundRect(ctx, bxx, byy, bw, bh, 26);
+      ctx.fillStyle = 'rgba(255,255,255,.055)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.09)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 52px ' + FONT;
+      ctx.fillText(b.v, bxx + bw / 2, byy + 56);
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.font = '600 26px ' + FONT;
+      ctx.fillText(b.l, bxx + bw / 2, byy + 104);
+      bxx += bw + bgap;
+    });
+
+    // top habits of the week
+    const rows = [];
+    st.habits.filter(h => !h.archivedAt).forEach(h => {
+      let d = 0, t = 0;
+      order.forEach(k => {
+        if (k > S.today()) return;
+        if (!S.scheduledOn(h, k)) return;
+        t++;
+        const stt = S.statusOn(k, h);
+        if (stt === 'done' || stt === 'shielded') d++;
+      });
+      if (t) rows.push({ h, d, t, pct: d / t });
+    });
+    rows.sort((a, b) => b.pct - a.pct || b.d - a.d);
+    const top = rows.slice(0, 4);
+    if (top.length) {
+      let ry = 1042;
+      ctx.textAlign = 'right';
+      top.forEach(r => {
+        ctx.fillStyle = 'rgba(255,255,255,.82)';
+        ctx.font = '700 28px ' + FONT;
+        const label = r.h.name.length > 22 ? r.h.name.slice(0, 21) + '…' : r.h.name;
+        ctx.fillText(r.h.icon + ' ' + label, W - 96, ry);
+        ctx.fillStyle = 'rgba(255,255,255,.5)';
+        ctx.font = '600 26px ' + FONT;
+        ctx.textAlign = 'left';
+        ctx.fillText(num(Math.round(r.pct * 100)) + '%', 96, ry);
+        ctx.textAlign = 'right';
+        // bar
+        roundRect(ctx, 96, ry + 18, W - 192, 10, 5);
+        ctx.fillStyle = 'rgba(255,255,255,.08)';
+        ctx.fill();
+        roundRect(ctx, 96 + (W - 192) * (1 - r.pct), ry + 18, (W - 192) * r.pct, 10, 5);
+        ctx.fillStyle = '#2ee6a8';
+        ctx.fill();
+        ry += 62;
+      });
+      ctx.textAlign = 'center';
+    }
+
+    // footer
+    ctx.fillStyle = 'rgba(255,255,255,.34)';
+    ctx.font = '600 27px ' + FONT;
+    ctx.fillText('عاداتي — عاداتك على جهازك، بدون حساب', W / 2, 1300);
+
+    return c;
+  }
+
   function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
     const words = String(text).split(' ');
     let line = '', lines = [];
@@ -187,5 +364,5 @@
     });
   }
 
-  window.ShareCard = { draw, toBlob };
+  window.ShareCard = { draw, drawWeek, toBlob };
 })();
