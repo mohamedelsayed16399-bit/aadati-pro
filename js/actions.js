@@ -224,6 +224,20 @@
     });
   };
 
+  /* ---------------- habit detail ---------------- */
+  UI.habitDetail = function (id) {
+    const h = S.habitById(id); if (!h) return;
+    UI.modal(window.R.habitBody(h) + `<div class="modal-actions">
+        <button class="btn" data-close="1">إغلاق</button>
+        <button class="btn primary" id="hd-edit">تعديل العادة</button>
+      </div>`, {
+      onOpen() {
+        const b = $('#hd-edit');
+        if (b) b.addEventListener('click', () => { UI.close(); UI.habitEditor(h); });
+      }
+    });
+  };
+
   /* ---------------- quick menu ---------------- */
   UI.quickMenu = function (id, dateStr) {
     const h = S.habitById(id); if (!h) return;
@@ -232,6 +246,7 @@
       <h3>${h.icon} ${esc(h.name)}</h3>
       <p class="msub">${esc((!h.days || h.days === 'all') ? 'كل يوم' : h.days.map(d => S.DAY_NAMES[d]).join('، '))} · ${(D.DIFFICULTY[h.difficulty] || D.DIFFICULTY[1]).label}</p>
       <div class="sec-list">
+        <button class="sec-item" data-qdetail="1"><span class="si">📊</span><span class="st"><b>تفاصيل العادة</b><span>سلاسلك، نسبتك، وأقوى أيامك</span></span><span class="arrow">›</span></button>
         <button class="sec-item" data-qedit="1"><span class="si">✏️</span><span class="st"><b>تعديل العادة</b><span>الاسم، الأيام، التذكير، الصعوبة</span></span><span class="arrow">›</span></button>
         <button class="sec-item" data-qskip="1"><span class="si">⏭️</span><span class="st"><b>${stt === 'skipped' ? 'إلغاء التخطي' : 'تخطي اليوم بعذر'}</b><span>السلسلة مش هتتكسر، بس مفيش نقاط</span></span><span class="arrow">›</span></button>
         <button class="sec-item" data-qshield="1"><span class="si">🛡️</span><span class="st"><b>حماية اليوم بدرع</b><span>عندك ${num(S.state.shields)} درع · كل درع بيحمي يوم فايت</span></span><span class="arrow">›</span></button>
@@ -240,6 +255,8 @@
       <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>
     `, {
       onOpen() {
+        const qd = $('[data-qdetail]');
+        if (qd) qd.addEventListener('click', () => { UI.close(); UI.habitDetail(id); });
         $('[data-qedit]').addEventListener('click', () => { UI.close(); UI.habitEditor(h); });
         $('[data-qskip]').addEventListener('click', () => { S.skip(dateStr, id); UI.close(); UI.toast(stt === 'skipped' ? 'اتلغى التخطي' : 'اتخطى اليوم بعذر', '', '⏭️'); App.render(); });
         $('[data-qshield]').addEventListener('click', () => {
@@ -507,6 +524,9 @@
 
     const menu = closest('[data-menu]');
     if (menu) { UI.quickMenu(menu.dataset.menu, App.opts.date || S.today()); return; }
+
+    const detail = closest('[data-detail]');
+    if (detail) { UI.habitDetail(detail.dataset.detail); return; }
 
     const edit = closest('[data-edit]');
     if (edit) { UI.habitEditor(S.habitById(edit.dataset.edit)); return; }

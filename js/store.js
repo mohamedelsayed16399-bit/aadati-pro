@@ -344,6 +344,63 @@
     return used;
   }
 
+  function habitStats(h) {
+    const series = [];
+    let done = 0, total = 0, allTime = 0;
+    const wd = [0, 0, 0, 0, 0, 0, 0], wdt = [0, 0, 0, 0, 0, 0, 0];
+    for (let i = 83; i >= 0; i--) {
+      const d = addDays(new Date(), -i), k = dkey(d);
+      const sch = scheduledOn(h, k);
+      const st = sch ? statusOn(k, h) : 'off';
+      if (sch) {
+        total++;
+        wdt[d.getDay()]++;
+        if (st === 'done' || st === 'shielded') { done++; wd[d.getDay()]++; }
+      }
+      series.push({ k, st, sch });
+    }
+    Object.keys(state.log).forEach(k => {
+      const v = state.log[k][h.id];
+      if (v > 0 && v >= (h.target || 1)) allTime++;
+    });
+    let best = 0, run = 0;
+    for (let i = 400; i >= 0; i--) {
+      const k = dkey(addDays(new Date(), -i));
+      if (k < (h.createdAt || '2000-01-01')) continue;
+      if (!scheduledOn(h, k)) continue;
+      const st = statusOn(k, h);
+      if (st === 'done' || st === 'shielded') { run++; if (run > best) best = run; }
+      else if (st === 'skipped') { /* skip keeps the run alive */ }
+      else if (k <= today()) run = 0;
+    }
+    return {
+      series, done, total, rate: total ? done / total : 0, wd, wdt,
+      current: streakOf(h), best: Math.max(best, streakOf(h)), allTime
+    };
+  }
+
+  function weekRange(offset) {
+    // week starts Saturday
+    const now = new Date();
+    const dow = now.getDay();
+    const start = addDays(now, -((dow + 1) % 7) - offset * 7);
+    return { start: dkey(start), end: dkey(addDays(start, 6)) };
+  }
+
+  function weekStats(offset) {
+    const r = weekRange(offset || 0);
+    let done = 0, total = 0, perfect = 0, bestDay = null, bestPct = -1;
+    for (let i = 0; i < 7; i++) {
+      const k = dkey(addDays(parseKey(r.start), i));
+      if (k > today()) break;
+      const p = dayProgress(k);
+      done += p.done; total += p.total;
+      if (p.total > 0 && p.done >= p.total) perfect++;
+      if (p.total > 0 && p.pct > bestPct) { bestPct = p.pct; bestDay = k; }
+    }
+    return { ...r, done, total, perfect, bestDay, pct: total ? done / total : 0 };
+  }
+
   function addHabit(data) {
     const h = {
       id: uid(),
@@ -424,7 +481,7 @@
     today, dkey, parseKey, addDays, diffDays, clamp, uid,
     habitById, scheduledOn, countOn, statusOn, dayProgress, streakOf,
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
-    toggle, skip, useShield, buyShield, autoShield,
+    toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     exportJSON, importJSON, reset
   };

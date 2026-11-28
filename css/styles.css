@@ -318,6 +318,13 @@ textarea.input{min-height:76px;resize:vertical}
 .hm.l3{background:rgba(31,208,166,.75)}
 .hm.l4{background:var(--brand)}
 .hm.today{box-shadow:0 0 0 1.5px var(--gold)}
+.hm.sk{background:rgba(245,196,81,.42)}
+.hm.off{background:transparent;box-shadow:0 0 0 1px rgba(255,255,255,.05) inset}
+.wd{display:flex;align-items:center;gap:8px;margin:7px 0}
+.wd-l{width:16px;font-size:11px;color:var(--muted);font-weight:700}
+.wd-b{flex:1;height:8px;border-radius:99px;background:var(--card-3);overflow:hidden}
+.wd-b i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand-2),var(--brand))}
+.wd-n{width:36px;text-align:end;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .legend{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);margin-top:8px;justify-content:flex-end}
 .bars{display:flex;align-items:flex-end;gap:7px;height:110px;padding-top:6px}
 .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%}

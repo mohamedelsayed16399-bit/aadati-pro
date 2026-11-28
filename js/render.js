@@ -16,6 +16,13 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
   function pct(x) { return Math.round(x * 100); }
+  function daysWord(n) {
+    n = Number(n) || 0;
+    if (n === 1) return 'يوم واحد';
+    if (n === 2) return 'يومان';
+    if (n >= 3 && n <= 10) return num(n) + ' أيام';
+    return num(n) + ' يومًا';
+  }
   function fmtDate(k) {
     if (!k) return '';
     const d = S.parseKey(k);
@@ -139,7 +146,7 @@
         const s = S.streakOf(h);
         const prog = skipped ? 0 : Math.min(1, Math.max(0, c) / target);
         const metaBits = [];
-        if (s > 0) metaBits.push(`<span class="flame">🔥 ${num(s)} ${s === 1 ? 'يوم' : 'أيام'}</span>`);
+        if (s > 0) metaBits.push(`<span class="flame">🔥 ${daysWord(s)}</span>`);
         if (h.type === 'count') metaBits.push(`<span>${num(Math.max(0, c))} / ${num(target)} ${esc(h.unit || '')}</span>`);
         if (skipped) metaBits.push('<span>تم التخطي بعذر</span>');
         if (stt === 'shielded') metaBits.push('<span>🛡️ محمي بالدرع</span>');
@@ -207,7 +214,7 @@
       if (h.reminder) bits.push('⏰ ' + num(h.reminder));
       return `<div class="habit" data-habit="${h.id}">
         <div class="habit-ico" style="background:${h.color}22;border-color:${h.color}44">${h.icon}</div>
-        <div class="habit-main">
+        <div class="habit-main" data-detail="${h.id}" role="button" tabindex="0" aria-label="تفاصيل ${esc(h.name)}">
           <div class="habit-name"><span class="nm">${esc(h.name)}</span></div>
           <div class="habit-meta"><span>${esc(bits.join(' · '))}</span>${s ? `<span class="flame">🔥 ${num(s)}</span>` : ''}</div>
         </div>
@@ -247,6 +254,46 @@
 
       <div class="footnote">العادات المؤرشفة بتختفي من يومك لكن تاريخها محفوظ.</div>
     `;
+  };
+
+  /* ---------------- habit detail ---------------- */
+  R.habitBody = function (h) {
+    const s = S.habitStats(h);
+    const cells = s.series.map(x => {
+      let cls = '';
+      if (!x.sch) cls = 'off';
+      else if (x.st === 'done' || x.st === 'shielded') cls = 'l4';
+      else if (x.st === 'skipped') cls = 'sk';
+      else if (x.st === 'partial') cls = 'l2';
+      return `<div class="hm ${cls} ${x.k === S.today() ? 'today' : ''}" title="${num(x.k)}"></div>`;
+    }).join('');
+    const wdBars = S.DAY_NAMES.map((d, i) => {
+      const p = s.wdt[i] ? s.wd[i] / s.wdt[i] : 0;
+      return `<div class="wd"><span class="wd-l">${S.DAY_SHORT[i]}</span><span class="wd-b"><i style="width:${Math.round(p * 100)}%"></i></span><span class="wd-n">${num(Math.round(p * 100))}%</span></div>`;
+    }).join('');
+    const daysTxt = (!h.days || h.days === 'all') ? 'كل يوم' : h.days.map(d => S.DAY_NAMES[d]).join('، ');
+    return `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
+        <div class="habit-ico" style="background:${h.color}22;border-color:${h.color}44;width:52px;height:52px;font-size:24px">${h.icon}</div>
+        <div style="flex:1;min-width:0">
+          <h3 style="margin:0">${esc(h.name)}</h3>
+          <div class="msub" style="margin:2px 0 0">${esc(daysTxt)} · ${(D.DIFFICULTY[h.difficulty] || D.DIFFICULTY[1]).label}${h.reminder ? ' · ⏰ ' + num(h.reminder) : ''}</div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="metric"><span class="ico">🔥</span><b>${num(s.current)}</b><span>سلسلة حالية</span></div>
+        <div class="metric"><span class="ico">🏅</span><b>${num(s.best)}</b><span>أطول سلسلة</span></div>
+        <div class="metric"><span class="ico">✅</span><b>${num(s.allTime)}</b><span>مرة مكتملة</span></div>
+        <div class="metric"><span class="ico">📊</span><b>${num(Math.round(s.rate * 100))}%</b><span>آخر ١٢ أسبوع</span></div>
+      </div>
+      <div class="card pad-sm" style="margin-top:12px">
+        <div class="heatmap">${cells}</div>
+        <div class="legend"><span>أقل</span><i class="hm"></i><i class="hm l2"></i><i class="hm l4"></i><i class="hm sk"></i><span>بعذر</span></div>
+      </div>
+      <div class="card pad-sm" style="margin-top:10px">
+        <div class="card-sub" style="margin-bottom:8px">أيام الأسبوع الأقوى</div>
+        ${wdBars}
+      </div>`;
   };
 
   /* ---------------- stats ---------------- */
@@ -312,8 +359,34 @@
         <span class="bp">${on ? 'مفتوح' : 'مقفول'}</span></button>`;
     }).join('');
 
+    const wk = S.weekStats(0), lw = S.weekStats(1);
+    const delta = Math.round((wk.pct - lw.pct) * 100);
+    const deltaTxt = lw.total === 0 ? 'أول أسبوع ليك' : (delta > 0 ? `+${num(delta)}% عن الأسبوع اللي فات` : delta < 0 ? `${num(delta)}% عن الأسبوع اللي فات` : 'زي الأسبوع اللي فات');
+    const bestDayName = wk.bestDay ? S.DAY_NAMES[S.parseKey(wk.bestDay).getDay()] : '—';
+    const review = wk.total === 0
+      ? 'لسه مفيش تسجيل الأسبوع ده. ابدأ النهارده وارجع هنا آخر الأسبوع.'
+      : wk.pct >= 0.9 ? 'أسبوع ممتاز! ثبّت على نفس الإيقاع.'
+      : wk.pct >= 0.7 ? 'أسبوع كويس. لو كمّلت يومين كمان، تبقى من أفضل أسابيعك.'
+      : wk.pct >= 0.4 ? 'في تقدّم، بس الأسبوع ده كان متذبذب. اختار عادة واحدة والتزم بيها كل يوم.'
+      : 'أسبوع صعب، وده طبيعي. ابدأ بكرة بعادة واحدة صغيرة بدل ما تحاول تعمل كل حاجة.';
+
     return `
       <section class="section" style="margin-top:10px">
+        <div class="card">
+          <div class="section-head" style="margin-bottom:6px"><h2>مراجعة الأسبوع</h2><span class="hint">${fmtDate(wk.start)} → ${fmtDate(wk.end)}</span></div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <div class="ring-wrap" style="width:64px;height:64px">${ring(wk.pct, 64, 6)}<div class="ring-txt"><b style="font-size:15px">${num(pct(wk.pct))}%</b></div></div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13.5px;font-weight:800">${num(wk.done)} من ${num(wk.total)} عادة</div>
+              <div class="card-sub">${deltaTxt}</div>
+            </div>
+            <div style="text-align:center"><b style="font-size:16px">${num(wk.perfect)}</b><div class="card-sub">${wk.perfect === 1 ? 'يوم كامل' : 'أيام كاملة'}</div></div>
+          </div>
+          <div class="card-sub" style="margin-top:10px;line-height:1.6">أفضل يوم: <b>${esc(bestDayName)}</b> · ${esc(review)}</div>
+        </div>
+      </section>
+
+      <section class="section">
         <div class="card" style="background:radial-gradient(120% 120% at 0% 0%, var(--brand-soft), transparent 60%),linear-gradient(160deg,var(--card-3),var(--card))">
           <div style="display:flex;align-items:center;gap:14px">
             <div class="ring-wrap" style="width:72px;height:72px">${ring(li.pct, 72, 7)}<div class="ring-txt"><b style="font-size:17px">${num(li.level)}</b></div></div>
