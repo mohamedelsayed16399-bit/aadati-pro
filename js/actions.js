@@ -344,6 +344,8 @@
     ];
     names.forEach(n => S.addHabit(n));
     const st = S.state;
+    const back = S.dkey(S.addDays(new Date(), -25));
+    st.habits.forEach(h => { h.createdAt = back; });
     st.profile.name = st.profile.name || 'محمد';
     st.profile.onboarded = true;
     // 24 days of history with a realistic pattern
@@ -361,6 +363,13 @@
       if (st.log[d] && luck > .6) {
         st.log[d].__demo = 1; delete st.log[d].__demo;
       }
+    }
+    // make the last three days perfect so the demo shows a full streak
+    for (let i = 0; i < 3; i++) {
+      const d = S.dkey(S.addDays(new Date(), -i));
+      if (!st.log[d]) st.log[d] = {};
+      st.habits.forEach(h => { if (S.scheduledOn(h, d)) st.log[d][h.id] = h.target || 1; });
+      st.bonuses[d] = true;
     }
     // xp/coins roughly matching
     let done = 0;
