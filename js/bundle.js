@@ -607,8 +607,24 @@ window.DATA = (function () {
   }
 
   /* ---------------- CSV import ---------------- */
+  function detectDelim(src) {
+    const firstLine = src.split(/\r?\n/)[0] || '';
+    let best = ',', bestCount = 0;
+    [',', ';', '\t'].forEach(d => {
+      let n = 0, inQ = false;
+      for (let i = 0; i < firstLine.length; i++) {
+        const c = firstLine[i];
+        if (c === '"') inQ = !inQ;
+        else if (!inQ && c === d) n++;
+      }
+      if (n > bestCount) { bestCount = n; best = d; }
+    });
+    return best;
+  }
+
   function parseCSV(text) {
     const src = String(text).replace(/^\ufeff/, '');
+    const delim = detectDelim(src);
     const rows = [];
     let row = [], cell = '', inQ = false;
     for (let i = 0; i < src.length; i++) {
@@ -619,7 +635,7 @@ window.DATA = (function () {
           else inQ = false;
         } else cell += c;
       } else if (c === '"') inQ = true;
-      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === delim) { row.push(cell); cell = ''; }
       else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
       else if (c === '\r') { /* skip */ }
       else cell += c;
@@ -2364,7 +2380,11 @@ window.DATA = (function () {
       const fr = new FileReader();
       fr.onload = () => {
         try {
-          const res = S.importCSV(String(fr.result));
+          const buf = new Uint8Array(fr.result);
+          let enc = 'utf-8';
+          if (buf[0] === 0xFF && buf[1] === 0xFE) enc = 'utf-16le';
+          else if (buf[0] === 0xFE && buf[1] === 0xFF) enc = 'utf-16be';
+          const res = S.importCSV(new TextDecoder(enc).decode(buf));
           App.render();
           UI.modal(`<h3>تم استيراد السجل</h3>
             <p class="msub">اتضاف ${num(res.added)} صف لسجلك${res.skipped ? ' · اتجاهل ' + num(res.skipped) + ' صف' : ''}.</p>
@@ -2375,7 +2395,7 @@ window.DATA = (function () {
           UI.toast(e.message || 'الملف مش صالح', 'error', '⚠️');
         }
       };
-      fr.readAsText(f);
+      fr.readAsArrayBuffer(f);
     });
     inp.click();
   };

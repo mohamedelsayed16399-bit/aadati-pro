@@ -502,8 +502,24 @@
   }
 
   /* ---------------- CSV import ---------------- */
+  function detectDelim(src) {
+    const firstLine = src.split(/\r?\n/)[0] || '';
+    let best = ',', bestCount = 0;
+    [',', ';', '\t'].forEach(d => {
+      let n = 0, inQ = false;
+      for (let i = 0; i < firstLine.length; i++) {
+        const c = firstLine[i];
+        if (c === '"') inQ = !inQ;
+        else if (!inQ && c === d) n++;
+      }
+      if (n > bestCount) { bestCount = n; best = d; }
+    });
+    return best;
+  }
+
   function parseCSV(text) {
     const src = String(text).replace(/^\ufeff/, '');
+    const delim = detectDelim(src);
     const rows = [];
     let row = [], cell = '', inQ = false;
     for (let i = 0; i < src.length; i++) {
@@ -514,7 +530,7 @@
           else inQ = false;
         } else cell += c;
       } else if (c === '"') inQ = true;
-      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === delim) { row.push(cell); cell = ''; }
       else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
       else if (c === '\r') { /* skip */ }
       else cell += c;
