@@ -16,6 +16,13 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
   function pct(x) { return Math.round(x * 100); }
+  function habitsWord(n) {
+    n = Number(n) || 0;
+    if (n === 1) return 'عادة واحدة';
+    if (n === 2) return 'عادتان';
+    if (n >= 3 && n <= 10) return num(n) + ' عادات';
+    return num(n) + ' عادة';
+  }
   function daysWord(n) {
     n = Number(n) || 0;
     if (n === 1) return 'يوم واحد';
@@ -377,7 +384,7 @@
           <div style="display:flex;align-items:center;gap:14px">
             <div class="ring-wrap" style="width:64px;height:64px">${ring(wk.pct, 64, 6)}<div class="ring-txt"><b style="font-size:15px">${num(pct(wk.pct))}%</b></div></div>
             <div style="flex:1;min-width:0">
-              <div style="font-size:13.5px;font-weight:800">${num(wk.done)} من ${num(wk.total)} عادة</div>
+              <div style="font-size:13.5px;font-weight:800">${num(wk.done)} من ${habitsWord(wk.total)}</div>
               <div class="card-sub">${deltaTxt}</div>
             </div>
             <div style="text-align:center"><b style="font-size:16px">${num(wk.perfect)}</b><div class="card-sub">${wk.perfect === 1 ? 'يوم كامل' : 'أيام كاملة'}</div></div>
