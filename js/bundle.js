@@ -1,0 +1,2625 @@
+/* ============================================================
+   عاداتي — البيانات الثابتة (قوالب، أوسمة، مستويات، اقتباسات)
+   ============================================================ */
+window.DATA = (function () {
+  const TEMPLATES = [
+    { name: 'صلاة الفجر', icon: '🌅', color: '#f5c451', difficulty: 3 },
+    { name: 'قراءة 10 صفحات', icon: '📖', color: '#63a9ff', difficulty: 2 },
+    { name: 'شرب 8 أكواب ماء', icon: '💧', color: '#4fc3f7', difficulty: 1, type: 'count', target: 8, unit: 'كوب' },
+    { name: 'رياضة 20 دقيقة', icon: '🏃', color: '#ff8a65', difficulty: 2 },
+    { name: 'أذكار الصباح', icon: '📿', color: '#a98bff', difficulty: 1 },
+    { name: 'نوم قبل 12', icon: '🌙', color: '#7986cb', difficulty: 2 },
+    { name: 'مراجعة 15 دقيقة', icon: '🧠', color: '#26a69a', difficulty: 2 },
+    { name: 'صدقة', icon: '🤲', color: '#f5c451', difficulty: 1 },
+    { name: 'بدون سكر', icon: '🍬', color: '#ef9a9a', difficulty: 3 },
+    { name: 'مشي 30 دقيقة', icon: '👟', color: '#81c784', difficulty: 2 },
+    { name: 'توفير يومي', icon: '💰', color: '#ffd54f', difficulty: 1 },
+    { name: 'تعلّم مهارة', icon: '🎯', color: '#ba68c8', difficulty: 2 },
+    { name: 'صلة الرحم', icon: '☎️', color: '#4db6ac', difficulty: 1 },
+    { name: 'ترتيب المكان', icon: '🧹', color: '#90a4ae', difficulty: 1 },
+    { name: 'بدون سوشيال ميديا', icon: '📵', color: '#ff7043', difficulty: 3 },
+    { name: 'كتابة يوميات', icon: '✍️', color: '#9575cd', difficulty: 1 },
+    { name: 'حفظ قرآن', icon: '🕌', color: '#4db6ac', difficulty: 3 },
+    { name: 'مراجعة كود', icon: '💻', color: '#64b5f6', difficulty: 2 }
+  ];
+
+  const ICONS = ['🌅','📖','💧','🏃','📿','🌙','🧠','🤲','🍬','👟','💰','🎯','☎️','🧹','📵','✍️','🕌','💻','🥗','😴','🧘','🚭','📚','🎨','🎸','🧴','🦷','☀️','🌱','⭐','🔥','⏰'];
+
+  const COLORS = ['#1fd0a6','#4fc3f7','#63a9ff','#a98bff','#f5c451','#ff8a65','#ef9a9a','#81c784','#ba68c8','#90a4ae'];
+
+  const LEVELS = [
+    'مبتدئ', 'متحمّس', 'منتظم', 'مثابر', 'ملتزم', 'متمكّن', 'محترف', 'قدوة',
+    'قائد', 'أسطورة صاعدة', 'حكيم العادات', 'سيّد الانتظام', 'بطل الروتين',
+    'نجم الالتزام', 'أسطورة العادات'
+  ];
+
+  const DIFFICULTY = {
+    1: { label: 'سهل', xp: 10, coins: 4 },
+    2: { label: 'متوسط', xp: 20, coins: 6 },
+    3: { label: 'صعب', xp: 35, coins: 9 }
+  };
+
+  const QUOTES = [
+    'العادات الصغيرة التي تتكرّر كل يوم أقوى من القرارات الكبيرة التي تُتخذ مرة واحدة.',
+    'لا تنتظر الحافز؛ ابدأ بخطوة صغيرة، فالحافز يأتي بعد الحركة غالبًا.',
+    'الانتظام ليس موهبة، بل قرار يتكرّر كل صباح.',
+    'من ثبّت خطوة صغيرة اليوم، سيجد نفسه بعد شهر في مكان آخر تمامًا.',
+    'الفشل في يوم لا يهدم سلسلة، لكن التوقف عن المحاولة يهدمها.',
+    'اجعل الأمر سهلًا حتى في أصعب أيامك؛ نصف عادة أفضل من عادة متروكة.',
+    'المقياس الحقيقي ليس ما تفعله في يومك الجيد، بل ما تفعله في يومك المزدحم.',
+    'كل يوم تكمل فيه عادتك، تصوّت لصورة الشخص الذي تريد أن تصبح عليه.',
+    'الوقت سيمرّ على كل حال، فاختر أن يمرّ وأنت أقرب لهدفك.',
+    'السلاسل الطويلة تُبنى من أيام عادية، لا من أيام مثالية.',
+    'التقدّم الصامت لا يظهر في الصور، لكنه يظهر في النتائج.',
+    'ابدأ بأقل مما تظن أنك تستطيع، وواصل أكثر مما تتوقع.',
+    'من يعرف لماذا يفعل الشيء، يتحمّل كيف يفعله.',
+    'أصعب دقيقة هي الدقيقة التي تبدأ فيها. بعدها يصبح كل شيء أسهل.'
+  ];
+
+  // الأوسمة: metric يُقاس على إحصائيات محسوبة، أو test مخصّص
+  const BADGES = [
+    { id: 'first', name: 'الخطوة الأولى', desc: 'أكملت أول عادة', icon: '🌱', tier: 'bronze', metric: 'totalDone', goal: 1 },
+    { id: 's3', name: 'شرارة', desc: 'سلسلة 3 أيام', icon: '✨', tier: 'bronze', metric: 'bestStreak', goal: 3 },
+    { id: 's7', name: 'أسبوع كامل', desc: 'سلسلة 7 أيام', icon: '🔥', tier: 'silver', metric: 'bestStreak', goal: 7 },
+    { id: 's14', name: 'أسبوعان', desc: 'سلسلة 14 يومًا', icon: '🔥', tier: 'silver', metric: 'bestStreak', goal: 14 },
+    { id: 's30', name: 'شهر بلا انقطاع', desc: 'سلسلة 30 يومًا', icon: '🏅', tier: 'gold', metric: 'bestStreak', goal: 30 },
+    { id: 's60', name: 'شهران', desc: 'سلسلة 60 يومًا', icon: '💎', tier: 'gold', metric: 'bestStreak', goal: 60 },
+    { id: 's100', name: 'مئة يوم', desc: 'سلسلة 100 يوم', icon: '👑', tier: 'epic', metric: 'bestStreak', goal: 100 },
+    { id: 's365', name: 'سنة كاملة', desc: 'سلسلة 365 يومًا', icon: '🏆', tier: 'epic', metric: 'bestStreak', goal: 365 },
+    { id: 'd10', name: 'عشر إنجازات', desc: '10 عادات مكتملة', icon: '✅', tier: 'bronze', metric: 'totalDone', goal: 10 },
+    { id: 'd50', name: 'خمسون', desc: '50 عادة مكتملة', icon: '📈', tier: 'silver', metric: 'totalDone', goal: 50 },
+    { id: 'd100', name: 'مئة إنجاز', desc: '100 عادة مكتملة', icon: '💯', tier: 'silver', metric: 'totalDone', goal: 100 },
+    { id: 'd250', name: 'مئتان وخمسون', desc: '250 عادة مكتملة', icon: '🚀', tier: 'gold', metric: 'totalDone', goal: 250 },
+    { id: 'd500', name: 'خمسمئة', desc: '500 عادة مكتملة', icon: '🌟', tier: 'gold', metric: 'totalDone', goal: 500 },
+    { id: 'd1000', name: 'ألف إنجاز', desc: '1000 عادة مكتملة', icon: '🎖️', tier: 'epic', metric: 'totalDone', goal: 1000 },
+    { id: 'p1', name: 'يوم مثالي', desc: 'أكملت كل عادات يوم واحد', icon: '☀️', tier: 'bronze', metric: 'perfectDays', goal: 1 },
+    { id: 'p5', name: 'خمسة أيام مثالية', desc: '5 أيام كاملة', icon: '🌤️', tier: 'silver', metric: 'perfectDays', goal: 5 },
+    { id: 'p20', name: 'عشرون يومًا مثاليًا', desc: '20 يومًا كاملة', icon: '🌞', tier: 'gold', metric: 'perfectDays', goal: 20 },
+    { id: 'p50', name: 'خمسون يومًا مثاليًا', desc: '50 يومًا كاملة', icon: '🌕', tier: 'epic', metric: 'perfectDays', goal: 50 },
+    { id: 'h3', name: 'ثلاث عادات', desc: 'تتبّع 3 عادات', icon: '🧩', tier: 'bronze', metric: 'habitCount', goal: 3 },
+    { id: 'h5', name: 'خمس عادات', desc: 'تتبّع 5 عادات', icon: '🧱', tier: 'silver', metric: 'habitCount', goal: 5 },
+    { id: 'h10', name: 'عشر عادات', desc: 'تتبّع 10 عادات', icon: '🏗️', tier: 'gold', metric: 'habitCount', goal: 10 },
+    { id: 'l5', name: 'المستوى 5', desc: 'وصلت للمستوى 5', icon: '⭐', tier: 'silver', metric: 'level', goal: 5 },
+    { id: 'l10', name: 'المستوى 10', desc: 'وصلت للمستوى 10', icon: '🌠', tier: 'gold', metric: 'level', goal: 10 },
+    { id: 'l15', name: 'المستوى 15', desc: 'وصلت للمستوى 15', icon: '🐉', tier: 'epic', metric: 'level', goal: 15 },
+    { id: 'c1', name: 'تحدٍّ أول', desc: 'أنشأت تحديًا لصديق', icon: '🤝', tier: 'bronze', metric: 'challengesCreated', goal: 1 },
+    { id: 'j1', name: 'قبلت التحدي', desc: 'انضممت لتحدي صديق', icon: '🥊', tier: 'bronze', metric: 'challengesJoined', goal: 1 },
+    { id: 'w1', name: 'فائز', desc: 'تصدّرت تحديًا مكتملًا', icon: '🥇', tier: 'gold', metric: 'challengesWon', goal: 1 },
+    { id: 'w3', name: 'بطل التحديات', desc: 'فزت في 3 تحديات', icon: '🏆', tier: 'epic', metric: 'challengesWon', goal: 3 },
+    { id: 'early', name: 'أول النهار', desc: 'أكملت عادة قبل الساعة 7 صباحًا', icon: '🐓', tier: 'bronze', metric: 'earlyCount', goal: 1 },
+    { id: 'night', name: 'بومة الليل', desc: 'أكملت عادة بعد الساعة 11 مساءً', icon: '🦉', tier: 'bronze', metric: 'nightCount', goal: 1 },
+    { id: 'comeback', name: 'العودة', desc: 'عدت بعد انقطاع أسبوع', icon: '🔄', tier: 'silver', metric: 'comebacks', goal: 1 },
+    { id: 'weekend', name: 'ويك إند منتج', desc: 'يوم مثالي في الجمعة أو السبت', icon: '🎉', tier: 'silver', metric: 'weekendPerfect', goal: 1 },
+    { id: 'shield', name: 'الدرع', desc: 'استخدمت درع حماية لسلسلتك', icon: '🛡️', tier: 'bronze', metric: 'shieldsUsed', goal: 1 },
+    { id: 'rich', name: 'مدّخر العملات', desc: 'جمعت 300 عملة', icon: '🪙', tier: 'silver', metric: 'coinsEarned', goal: 300 },
+    { id: 'active', name: 'ثلاثون يوم نشاط', desc: '30 يومًا فيه إنجاز واحد على الأقل', icon: '📅', tier: 'gold', metric: 'activeDays', goal: 30 },
+    { id: 'perfectweek', name: 'أسبوع ذهبي', desc: 'كل أيام الأسبوع مثالية', icon: '🏵️', tier: 'epic', metric: 'perfectWeeks', goal: 1 },
+    { id: 'note1', name: 'أول ملاحظة', desc: 'كتبت أول ملاحظة على عادة', icon: '📝', tier: 'bronze', metric: 'notesTotal', goal: 1 },
+    { id: 'note20', name: 'مدوّن منتظم', desc: 'كتبت 20 ملاحظة على عاداتك', icon: '🗒️', tier: 'silver', metric: 'notesTotal', goal: 20 }
+  ];
+
+  const SHIELD_COST = 80;
+  const PERFECT_BONUS = { xp: 25, coins: 12 };
+
+  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SHIELD_COST, PERFECT_BONUS };
+})();
+/* ============================================================
+   عاداتي — التخزين والمنطق (بدون أي خادم)
+   ============================================================ */
+(function () {
+  const KEY = 'aadati.v1';
+  const BAK = 'aadati.bak.';
+  const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const DAY_SHORT = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+  const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  const pad = n => (n < 10 ? '0' + n : '' + n);
+  const dkey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parseKey = k => { const p = String(k).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  const today = () => dkey(new Date());
+  const addDays = (d, n) => { const x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; };
+  const diffDays = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 86400000);
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const uid = () => 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  function blank() {
+    return {
+      v: 1,
+      profile: {
+        name: '', createdAt: today(), theme: 'dark', digits: 'western', sound: true,
+        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6
+      },
+      habits: [],
+      log: {},
+      xp: 0, coins: 0, shields: 0, coinsEarned: 0,
+      bestStreak: 0, bestStreakDate: '',
+      badges: {},
+      notes: {},
+      bonuses: {},
+      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0 },
+      challenges: { created: [], joined: [], board: {} },
+      notified: {},
+      lastDone: '',
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  function merge(base, saved) {
+    if (!saved || typeof saved !== 'object') return base;
+    const out = base;
+    Object.keys(base).forEach(k => {
+      if (saved[k] === undefined || saved[k] === null) return;
+      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) {
+        out[k] = merge(base[k], saved[k]);
+      } else {
+        out[k] = saved[k];
+      }
+    });
+    // keep unknown extra keys (future versions)
+    Object.keys(saved).forEach(k => { if (out[k] === undefined) out[k] = saved[k]; });
+    return out;
+  }
+
+  let state = blank();
+  let storageOk = true;
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      state = raw ? merge(blank(), JSON.parse(raw)) : blank();
+    } catch (e) {
+      storageOk = false;
+      state = blank();
+    }
+    return state;
+  }
+
+  function save() {
+    state.updatedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      const bk = BAK + today();
+      if (!localStorage.getItem(bk)) {
+        localStorage.setItem(bk, JSON.stringify(state));
+        // keep only 3 newest backups
+        const keys = Object.keys(localStorage).filter(k => k.indexOf(BAK) === 0).sort();
+        while (keys.length > 3) { localStorage.removeItem(keys.shift()); }
+      }
+    } catch (e) { storageOk = false; }
+  }
+
+  /* ---------------- habits & days ---------------- */
+  const habitById = id => state.habits.find(h => h.id === id);
+
+  function scheduledOn(habit, dateStr) {
+    if (habit.createdAt && dateStr < habit.createdAt) return false;
+    if (habit.archivedAt && dateStr >= habit.archivedAt) return false;
+    if (!habit.days || habit.days === 'all') return true;
+    return habit.days.indexOf(parseKey(dateStr).getDay()) !== -1;
+  }
+
+  function countOn(dateStr, habitId) {
+    const row = state.log[dateStr];
+    if (!row) return 0;
+    const v = row[habitId];
+    return typeof v === 'number' ? v : 0;
+  }
+
+  function statusOn(dateStr, habit) {
+    if (!scheduledOn(habit, dateStr)) return 'off';
+    const v = countOn(dateStr, habit.id);
+    if (v === -1) return 'skipped';
+    if (v === -2) return 'shielded';
+    const target = habit.target || 1;
+    if (v >= target) return 'done';
+    if (v > 0) return 'partial';
+    return dateStr > today() ? 'future' : 'missed';
+  }
+
+  function dayProgress(dateStr) {
+    let done = 0, total = 0, skipped = 0;
+    state.habits.forEach(h => {
+      if (!scheduledOn(h, dateStr)) return;
+      const st = statusOn(dateStr, h);
+      if (st === 'done' || st === 'shielded') done++;
+      else if (st === 'skipped') { skipped++; }
+      total++;
+    });
+    return { done, total: total - skipped, skipped, pct: total - skipped > 0 ? done / (total - skipped) : 0 };
+  }
+
+  function streakOf(habit) {
+    let streak = 0, cursor = new Date();
+    let todayCounts = scheduledOn(habit, dkey(cursor));
+    // if today is scheduled and not done yet, the streak is still alive from yesterday
+    if (todayCounts && statusOn(dkey(cursor), habit) !== 'done' && statusOn(dkey(cursor), habit) !== 'shielded') {
+      cursor = addDays(cursor, -1);
+    }
+    for (let i = 0; i < 800; i++) {
+      const k = dkey(cursor);
+      if (k < (habit.createdAt || '2000-01-01')) break;
+      if (!scheduledOn(habit, k)) { cursor = addDays(cursor, -1); continue; }
+      const st = statusOn(k, habit);
+      if (st === 'done' || st === 'shielded') { streak++; cursor = addDays(cursor, -1); continue; }
+      if (st === 'skipped') { cursor = addDays(cursor, -1); continue; }
+      break;
+    }
+    return streak;
+  }
+
+  /* ---------------- xp / levels ---------------- */
+  function levelStart(n) { return Math.round(80 * Math.pow(n - 1, 1.5)); }
+  function levelInfo(xp) {
+    let level = 1;
+    while (level < DATA.LEVELS.length && xp >= levelStart(level + 1)) level++;
+    const cur = levelStart(level);
+    const next = level < DATA.LEVELS.length ? levelStart(level + 1) : null;
+    const span = next ? next - cur : 1;
+    return {
+      level, title: DATA.LEVELS[level - 1], cur, next, xp,
+      into: xp - cur, span, pct: next ? clamp((xp - cur) / span, 0, 1) : 1,
+      remain: next ? Math.max(0, next - xp) : 0
+    };
+  }
+
+  /* ---------------- stats ---------------- */
+  function computeStats() {
+    let totalDone = 0, activeSet = {}, best = 0;
+    Object.keys(state.log).forEach(k => {
+      const row = state.log[k];
+      Object.keys(row).forEach(hid => {
+        const h = habitById(hid);
+        if (!h) return;
+        const v = row[hid];
+        if (v > 0) { totalDone += v >= (h.target || 1) ? 1 : 0; activeSet[k] = 1; }
+      });
+    });
+    state.habits.forEach(h => { best = Math.max(best, streakOf(h)); });
+    if (best > (state.bestStreak || 0)) { state.bestStreak = best; }
+    const perfectDays = Object.keys(state.bonuses).length;
+    const li = levelInfo(state.xp);
+    const board = state.challenges.board || {};
+    let won = 0;
+    Object.keys(board).forEach(cid => {
+      const rows = board[cid] || [];
+      if (!rows.length) return;
+      const mine = rows.filter(r => r.me);
+      if (!mine.length) return;
+      const top = Math.max.apply(null, rows.map(r => r.score || 0));
+      if (mine[0].score >= top && rows.length > 1) won++;
+    });
+    let notesTotal = 0;
+    Object.keys(state.notes || {}).forEach(d => { notesTotal += Object.keys(state.notes[d]).length; });
+    return {
+      notesTotal,
+      totalDone, activeDays: Object.keys(activeSet).length, bestStreak: best,
+      perfectDays, level: li.level, xp: state.xp, coins: state.coins,
+      coinsEarned: state.coinsEarned, habitCount: state.habits.filter(h => !h.archivedAt).length,
+      challengesCreated: (state.challenges.created || []).length,
+      challengesJoined: (state.challenges.joined || []).length,
+      challengesWon: won,
+      earlyCount: state.counters.early || 0, nightCount: state.counters.night || 0,
+      comebacks: state.counters.comebacks || 0,
+      weekendPerfect: state.counters.weekendPerfect || 0,
+      shieldsUsed: state.counters.shieldsUsed || 0,
+      perfectWeeks: countPerfectWeeks()
+    };
+  }
+
+  function countPerfectWeeks() {
+    // consecutive 7-day windows (Saturday start) where every day is perfect
+    const days = Object.keys(state.bonuses).sort();
+    if (!days.length) return 0;
+    let weeks = 0, run = 0, prev = null;
+    days.forEach(d => {
+      const wd = parseKey(d).getDay();
+      if (prev && diffDays(prev, d) === 1) { run++; } else { run = 1; }
+      prev = d;
+      if (run === 7) weeks++;
+    });
+    return weeks;
+  }
+
+  /* ---------------- mutations ---------------- */
+  function checkBadges() {
+    const st = computeStats();
+    const unlocked = [];
+    DATA.BADGES.forEach(b => {
+      if (state.badges[b.id]) return;
+      const val = st[b.metric] || 0;
+      if (val >= b.goal) { state.badges[b.id] = today(); unlocked.push(b); }
+    });
+    return unlocked;
+  }
+
+  function addXp(n) {
+    const before = levelInfo(state.xp).level;
+    state.xp = Math.max(0, state.xp + n);
+    const after = levelInfo(state.xp).level;
+    return { leveled: after > before, level: after };
+  }
+
+  function addCoins(n) {
+    state.coins = Math.max(0, state.coins + n);
+    if (n > 0) state.coinsEarned = (state.coinsEarned || 0) + n;
+  }
+
+  // returns {type:'done'|'undone'|'partial'|'skip', ...}
+  function toggle(dateStr, habitId) {
+    const h = habitById(habitId);
+    if (!h) return { type: 'error' };
+    const target = h.target || 1;
+    const cur = countOn(dateStr, habitId);
+    if (!state.log[dateStr]) state.log[dateStr] = {};
+    const row = state.log[dateStr];
+    const diff = DATA.DIFFICULTY[h.difficulty] || DATA.DIFFICULTY[1];
+    const res = { type: 'done', habit: h };
+
+    if (cur >= target) {
+      // undo one step
+      row[habitId] = target > 1 ? target - 1 : 0;
+      addXp(-diff.xp);
+      addCoins(-diff.coins);
+      res.type = 'undone';
+      if (row[habitId] === 0) delete row[habitId];
+    } else if (cur === -1 || cur === -2) {
+      row[habitId] = 1;
+      addXp(diff.xp); addCoins(diff.coins);
+      res.type = 'done';
+    } else {
+      const next = cur + 1;
+      row[habitId] = next;
+      res.type = next >= target ? 'done' : 'partial';
+      res.count = next; res.target = target;
+      if (next >= target) {
+        addXp(diff.xp); addCoins(diff.coins);
+        const hour = new Date().getHours();
+        if (hour < 7) state.counters.early++;
+        if (hour >= 23) state.counters.night++;
+        const last = state.lastDone;
+        if (last && diffDays(last, dateStr) >= 7) state.counters.comebacks++;
+        if (dateStr >= state.lastDone) state.lastDone = dateStr;
+      }
+    }
+    if (row[habitId] === 0) delete row[habitId];
+    if (!Object.keys(row).length) delete state.log[dateStr];
+
+    // perfect day bonus
+    res.perfect = false;
+    if (res.type === 'done' && !state.bonuses[dateStr]) {
+      const p = dayProgress(dateStr);
+      if (p.total > 0 && p.done >= p.total) {
+        state.bonuses[dateStr] = true;
+        addXp(DATA.PERFECT_BONUS.xp);
+        addCoins(DATA.PERFECT_BONUS.coins);
+        res.perfect = true;
+        const wd = parseKey(dateStr).getDay();
+        if (wd === 5 || wd === 6) state.counters.weekendPerfect++;
+      }
+    }
+    state.bestStreak = Math.max(state.bestStreak || 0, streakOf(h));
+    const lvl = levelInfo(state.xp);
+    res.badges = checkBadges();
+    res.level = lvl;
+    res.streak = streakOf(h);
+    save();
+    return res;
+  }
+
+  function skip(dateStr, habitId) {
+    const h = habitById(habitId);
+    if (!h) return;
+    if (!state.log[dateStr]) state.log[dateStr] = {};
+    const cur = countOn(dateStr, habitId);
+    state.log[dateStr][habitId] = cur === -1 ? 0 : -1;
+    if (!state.log[dateStr][habitId]) delete state.log[dateStr][habitId];
+    if (!Object.keys(state.log[dateStr]).length) delete state.log[dateStr];
+    save();
+  }
+
+  function useShield(dateStr, habitId) {
+    const h = habitById(habitId);
+    if (!h || state.shields <= 0) return false;
+    if (!state.log[dateStr]) state.log[dateStr] = {};
+    state.log[dateStr][habitId] = -2;
+    state.shields--;
+    state.counters.shieldsUsed++;
+    save();
+    return true;
+  }
+
+  function buyShield() {
+    if (state.coins < DATA.SHIELD_COST) return false;
+    state.coins -= DATA.SHIELD_COST;
+    state.shields = (state.shields || 0) + 1;
+    save();
+    return true;
+  }
+
+  // auto-consume a shield for yesterday's single missed day
+  function autoShield() {
+    if (!state.shields) return [];
+    const used = [];
+    const y = dkey(addDays(new Date(), -1));
+    state.habits.forEach(h => {
+      if (!scheduledOn(h, y)) return;
+      const st = statusOn(y, h);
+      if (st !== 'missed') return;
+      const before = streakOf(h);
+      if (before < 2) return;
+      if (useShield(y, h.id)) used.push(h.name);
+    });
+    if (used.length) save();
+    return used;
+  }
+
+  function habitStats(h) {
+    const series = [];
+    let done = 0, total = 0, allTime = 0;
+    const wd = [0, 0, 0, 0, 0, 0, 0], wdt = [0, 0, 0, 0, 0, 0, 0];
+    for (let i = 83; i >= 0; i--) {
+      const d = addDays(new Date(), -i), k = dkey(d);
+      const sch = scheduledOn(h, k);
+      const st = sch ? statusOn(k, h) : 'off';
+      if (sch) {
+        total++;
+        wdt[d.getDay()]++;
+        if (st === 'done' || st === 'shielded') { done++; wd[d.getDay()]++; }
+      }
+      series.push({ k, st, sch });
+    }
+    Object.keys(state.log).forEach(k => {
+      const v = state.log[k][h.id];
+      if (v > 0 && v >= (h.target || 1)) allTime++;
+    });
+    let best = 0, run = 0;
+    for (let i = 400; i >= 0; i--) {
+      const k = dkey(addDays(new Date(), -i));
+      if (k < (h.createdAt || '2000-01-01')) continue;
+      if (!scheduledOn(h, k)) continue;
+      const st = statusOn(k, h);
+      if (st === 'done' || st === 'shielded') { run++; if (run > best) best = run; }
+      else if (st === 'skipped') { /* skip keeps the run alive */ }
+      else if (k <= today()) run = 0;
+    }
+    return {
+      series, done, total, rate: total ? done / total : 0, wd, wdt,
+      current: streakOf(h), best: Math.max(best, streakOf(h)), allTime
+    };
+  }
+
+  function weekRange(offset) {
+    // week starts Saturday
+    const now = new Date();
+    const dow = now.getDay();
+    const start = addDays(now, -((dow + 1) % 7) - offset * 7);
+    return { start: dkey(start), end: dkey(addDays(start, 6)) };
+  }
+
+  function weekStats(offset) {
+    const r = weekRange(offset || 0);
+    let done = 0, total = 0, perfect = 0, bestDay = null, bestPct = -1;
+    for (let i = 0; i < 7; i++) {
+      const k = dkey(addDays(parseKey(r.start), i));
+      if (k > today()) break;
+      const p = dayProgress(k);
+      done += p.done; total += p.total;
+      if (p.total > 0 && p.done >= p.total) perfect++;
+      if (p.total > 0 && p.pct > bestPct) { bestPct = p.pct; bestDay = k; }
+    }
+    return { ...r, done, total, perfect, bestDay, pct: total ? done / total : 0 };
+  }
+
+  function addHabit(data) {
+    const h = {
+      id: uid(),
+      name: String(data.name || '').trim().slice(0, 60),
+      icon: data.icon || '⭐',
+      color: data.color || '#1fd0a6',
+      type: data.type === 'count' ? 'count' : 'simple',
+      target: data.type === 'count' ? clamp(parseInt(data.target, 10) || 1, 1, 999) : 1,
+      unit: data.unit || '',
+      days: data.days && data.days !== 'all' ? data.days.slice() : 'all',
+      difficulty: clamp(parseInt(data.difficulty, 10) || 1, 1, 3),
+      reminder: data.reminder || '',
+      createdAt: today(),
+      archivedAt: null,
+      order: state.habits.length
+    };
+    state.habits.push(h);
+    save();
+    return h;
+  }
+
+  function updateHabit(id, data) {
+    const h = habitById(id);
+    if (!h) return null;
+    Object.keys(data).forEach(k => { if (k !== 'id') h[k] = data[k]; });
+    if (h.type === 'simple') h.target = 1;
+    save();
+    return h;
+  }
+
+  function deleteHabit(id) {
+    state.habits = state.habits.filter(h => h.id !== id);
+    Object.keys(state.log).forEach(d => { if (state.log[d][id] !== undefined) delete state.log[d][id]; });
+    Object.keys(state.notes || {}).forEach(d => { if (state.notes[d][id] !== undefined) delete state.notes[d][id]; });
+    save();
+  }
+
+  function archiveHabit(id, on) {
+    const h = habitById(id);
+    if (!h) return;
+    h.archivedAt = on ? today() : null;
+    save();
+  }
+
+  function reorder(id, dir) {
+    const list = state.habits.slice();
+    const i = list.findIndex(h => h.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    const t = list[i]; list[i] = list[j]; list[j] = t;
+    list.forEach((h, k) => { h.order = k; });
+    state.habits = list;
+    save();
+  }
+
+  function exportJSON() {
+    return JSON.stringify({ app: 'aadati', v: 1, exportedAt: new Date().toISOString(), state }, null, 2);
+  }
+
+  function importJSON(text) {
+    const parsed = JSON.parse(text);
+    const incoming = parsed && parsed.state ? parsed.state : parsed;
+    if (!incoming || !Array.isArray(incoming.habits)) throw new Error('ملف غير صالح');
+    state = merge(blank(), incoming);
+    save();
+    return state;
+  }
+
+  /* ---------------- notes ---------------- */
+  function noteOn(dateStr, habitId) {
+    const r = state.notes && state.notes[dateStr];
+    return r && r[habitId] ? r[habitId] : '';
+  }
+
+  function setNote(dateStr, habitId, text) {
+    text = String(text == null ? '' : text).trim().slice(0, 500);
+    if (!state.notes) state.notes = {};
+    if (!state.notes[dateStr]) state.notes[dateStr] = {};
+    if (!text) delete state.notes[dateStr][habitId];
+    else state.notes[dateStr][habitId] = text;
+    if (!Object.keys(state.notes[dateStr]).length) delete state.notes[dateStr];
+    const unlocked = checkBadges();
+    save();
+    return { text, unlocked };
+  }
+
+  function notesFor(habitId, limit) {
+    const out = [];
+    const all = state.notes || {};
+    Object.keys(all).sort().reverse().forEach(k => {
+      const t = all[k][habitId];
+      if (t) out.push({ date: k, text: t });
+    });
+    return out.slice(0, limit || 20);
+  }
+
+  function notesCount(habitId) {
+    let n = 0; const all = state.notes || {};
+    Object.keys(all).forEach(k => { if (all[k][habitId]) n++; });
+    return n;
+  }
+
+  function reset() {
+    state = blank();
+    save();
+  }
+
+  window.Store = {
+    KEY, DAY_NAMES, DAY_SHORT, MONTHS,
+    get state() { return state; },
+    get storageOk() { return storageOk; },
+    load, save, blank,
+    today, dkey, parseKey, addDays, diffDays, clamp, uid,
+    habitById, scheduledOn, countOn, statusOn, dayProgress, streakOf,
+    levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
+    toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange,
+    addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
+    noteOn, setNote, notesFor, notesCount,
+    exportJSON, importJSON, reset
+  };
+})();
+/* ============================================================
+   عاداتي — روابط التحدي (كل شيء داخل الرابط، بدون خادم)
+   ============================================================ */
+(function () {
+  function b64url(str) {
+    return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unb64url(str) {
+    let s = String(str).replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    return decodeURIComponent(escape(atob(s)));
+  }
+  function base() {
+    const u = location.origin + location.pathname;
+    return u.replace(/index\.html$/, '');
+  }
+  function encode(payload) { return b64url(JSON.stringify(payload)); }
+  function decode(str) {
+    try {
+      const o = JSON.parse(unb64url(str));
+      return o && typeof o === 'object' ? o : null;
+    } catch (e) { return null; }
+  }
+  function link(payload) { return base() + '#/join?d=' + encode(payload); }
+
+  function challengePayload(data) {
+    return {
+      t: 'c',
+      id: data.id,
+      from: String(data.from || 'صديق').slice(0, 30),
+      habit: String(data.habit || 'عادة').slice(0, 60),
+      icon: data.icon || '🤝',
+      days: data.days || 7,
+      start: data.start || new Date().toISOString().slice(0, 10),
+      at: Date.now()
+    };
+  }
+  function resultPayload(data) {
+    return {
+      t: 'r',
+      id: data.id,
+      from: String(data.from || 'صديق').slice(0, 30),
+      habit: String(data.habit || 'عادة').slice(0, 60),
+      score: Math.max(0, parseInt(data.score, 10) || 0),
+      done: Math.max(0, parseInt(data.done, 10) || 0),
+      days: Math.max(1, parseInt(data.days, 10) || 7),
+      at: Date.now()
+    };
+  }
+  function waLink(text) {
+    return 'https://wa.me/?text=' + encodeURIComponent(text);
+  }
+
+  window.Chal = { base, encode, decode, link, challengePayload, resultPayload, waLink };
+})();
+/* ============================================================
+   عاداتي — بطاقة مشاركة (صورة PNG تُرسم على الجهاز)
+   ============================================================ */
+(function () {
+  const S = window.Store;
+  const D = window.DATA;
+  const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  const num = v => {
+    const s = String(v);
+    return S.state.profile.digits === 'arabic' ? s.replace(/[0-9]/g, d => AR[+d]) : s;
+  };
+  const FONT = '"Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function stats() {
+    const st = S.state;
+    const s = S.computeStats();
+    const li = S.levelInfo(st.xp);
+    const p = S.dayProgress(S.today());
+    return { st, s, li, p };
+  }
+
+  function draw() {
+    const W = 1080, H = 1350;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const { st, s, li, p } = stats();
+
+    // background
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0e1f26');
+    bg.addColorStop(0.55, '#0a1418');
+    bg.addColorStop(1, '#081013');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const glow = ctx.createRadialGradient(W * 0.78, H * 0.08, 0, W * 0.78, H * 0.08, W * 1.05);
+    glow.addColorStop(0, 'rgba(31,208,166,.42)');
+    glow.addColorStop(0.5, 'rgba(31,208,166,.10)');
+    glow.addColorStop(1, 'rgba(31,208,166,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    const glow2 = ctx.createRadialGradient(W * 0.12, H * 0.95, 0, W * 0.12, H * 0.95, W * 0.8);
+    glow2.addColorStop(0, 'rgba(245,196,81,.16)');
+    glow2.addColorStop(1, 'rgba(245,196,81,0)');
+    ctx.fillStyle = glow2;
+    ctx.fillRect(0, 0, W, H);
+
+    // header
+    ctx.fillStyle = 'rgba(255,255,255,.62)';
+    ctx.font = '600 34px ' + FONT;
+    ctx.fillText('تطبيق عاداتي', W / 2, 96);
+
+    ctx.fillStyle = '#f5c451';
+    ctx.font = '700 30px ' + FONT;
+    const d = new Date();
+    ctx.fillText(num(d.getDate()) + ' ' + S.MONTHS[d.getMonth()] + ' ' + num(d.getFullYear()), W / 2, 146);
+
+    // ring
+    const cx = W / 2, cy = 430, r = 208, lw = 26;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.10)';
+    ctx.lineWidth = lw;
+    ctx.stroke();
+
+    const start = -Math.PI / 2;
+    const end = start + Math.PI * 2 * Math.max(0.001, Math.min(1, p.pct));
+    const ringGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    ringGrad.addColorStop(0, '#1fd0a6');
+    ringGrad.addColorStop(1, '#0f9f7d');
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, start, end);
+    ctx.strokeStyle = ringGrad;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 118px ' + FONT;
+    ctx.fillText(num(Math.round(p.pct * 100)) + '%', cx, cy - 14);
+
+    ctx.fillStyle = 'rgba(255,255,255,.60)';
+    ctx.font = '600 34px ' + FONT;
+    ctx.fillText('عادات النهارده · ' + num(p.done) + ' من ' + num(p.total), cx, cy + 82);
+
+    // name + level
+    const name = (st.profile.name || 'صديقي').slice(0, 22);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 62px ' + FONT;
+    ctx.fillText(name, W / 2, 730);
+
+    // level pill
+    const pillW = 420, pillH = 84;
+    const px = (W - pillW) / 2, py = 782;
+    roundRect(ctx, px, py, pillW, pillH, 42);
+    ctx.fillStyle = 'rgba(31,208,166,.16)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(31,208,166,.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#7ff0d3';
+    ctx.font = '800 38px ' + FONT;
+    ctx.fillText('المستوى ' + num(li.level) + ' · ' + li.title, W / 2, py + pillH / 2 + 2);
+
+    // stats row
+    const boxes = [
+      { v: num(s.bestStreak), l: 'أطول سلسلة' },
+      { v: num(s.totalDone), l: 'عادة مكتملة' },
+      { v: num(Object.keys(st.badges).length), l: 'وسم مفتوح' }
+    ];
+    const bw = 292, bh = 158, gap = 26;
+    const totalW = bw * 3 + gap * 2;
+    let bx = (W - totalW) / 2;
+    const by = 930;
+    boxes.forEach(b => {
+      roundRect(ctx, bx, by, bw, bh, 28);
+      ctx.fillStyle = 'rgba(255,255,255,.055)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.09)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 62px ' + FONT;
+      ctx.fillText(b.v, bx + bw / 2, by + 62);
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.font = '600 28px ' + FONT;
+      ctx.fillText(b.l, bx + bw / 2, by + 116);
+      bx += bw + gap;
+    });
+
+    // quote
+    const quotes = D.QUOTES;
+    const q = quotes[(new Date().getDate() + quotes.length) % quotes.length];
+    ctx.fillStyle = 'rgba(255,255,255,.72)';
+    ctx.font = '600 30px ' + FONT;
+    wrapText(ctx, q, W / 2, 1148, W - 190, 46, 2);
+
+    // footer
+    ctx.fillStyle = 'rgba(255,255,255,.34)';
+    ctx.font = '600 27px ' + FONT;
+    ctx.fillText('عاداتي — عاداتك على جهازك، بدون حساب', W / 2, 1276);
+
+    return c;
+  }
+
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+    const words = String(text).split(' ');
+    let line = '', lines = [];
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? line + ' ' + words[i] : words[i];
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = words[i];
+      } else line = test;
+    }
+    if (line) lines.push(line);
+    lines = lines.slice(0, maxLines || 3);
+    lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight));
+  }
+
+  function toBlob(canvas) {
+    return new Promise(res => {
+      if (canvas.toBlob) canvas.toBlob(b => res(b), 'image/png');
+      else {
+        const data = canvas.toDataURL('image/png');
+        const bin = atob(data.split(',')[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        res(new Blob([arr], { type: 'image/png' }));
+      }
+    });
+  }
+
+  window.ShareCard = { draw, toBlob };
+})();
+/* ============================================================
+   عاداتي — الواجهات (HTML لكل شاشة)
+   ============================================================ */
+(function () {
+  const S = window.Store;
+  const D = window.DATA;
+  const R = {};
+
+  const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  function num(x) {
+    const s = String(x);
+    if (S.state.profile.digits === 'arabic') return s.replace(/[0-9]/g, d => AR_DIGITS[+d]);
+    return s;
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function pct(x) { return Math.round(x * 100); }
+  function habitsWord(n) {
+    n = Number(n) || 0;
+    if (n === 1) return 'عادة واحدة';
+    if (n === 2) return 'عادتان';
+    if (n >= 3 && n <= 10) return num(n) + ' عادات';
+    return num(n) + ' عادة';
+  }
+  function daysWord(n) {
+    n = Number(n) || 0;
+    if (n === 1) return 'يوم واحد';
+    if (n === 2) return 'يومان';
+    if (n >= 3 && n <= 10) return num(n) + ' أيام';
+    return num(n) + ' يومًا';
+  }
+  function fmtDate(k) {
+    if (!k) return '';
+    const d = S.parseKey(k);
+    return num(d.getDate()) + ' ' + S.MONTHS[d.getMonth()];
+  }
+
+  function ring(p, size, stroke, color) {
+    const r = (size - stroke) / 2;
+    const c = 2 * Math.PI * r;
+    const off = c * (1 - Math.max(0, Math.min(1, p)));
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="${stroke}"/>
+      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color || 'var(--brand)'}" stroke-width="${stroke}"
+        stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"
+        style="transition:stroke-dashoffset .6s cubic-bezier(.2,.7,.3,1)"/>
+    </svg>`;
+  }
+
+  function greeting() {
+    const h = new Date().getHours();
+    if (h < 5) return 'سهران؟';
+    if (h < 12) return 'صباح الخير';
+    if (h < 17) return 'نهارك سعيد';
+    if (h < 21) return 'مساء الخير';
+    return 'مساء الخير';
+  }
+
+  function todayXp(dateStr) {
+    let xp = 0;
+    const row = S.state.log[dateStr] || {};
+    S.state.habits.forEach(h => {
+      if (!S.scheduledOn(h, dateStr)) return;
+      const v = row[h.id];
+      if (v > 0 && v >= (h.target || 1)) xp += (D.DIFFICULTY[h.difficulty] || D.DIFFICULTY[1]).xp;
+    });
+    if (S.state.bonuses[dateStr]) xp += D.PERFECT_BONUS.xp;
+    return xp;
+  }
+
+  function maxCurrentStreak() {
+    let m = 0;
+    S.state.habits.forEach(h => { m = Math.max(m, S.streakOf(h)); });
+    return m;
+  }
+
+  /* ---------------- top bar ---------------- */
+  R.topbar = function () {
+    const st = S.state, li = S.levelInfo(st.xp);
+    const name = st.profile.name ? esc(st.profile.name) : 'صديقي';
+    return `
+      <div class="tb-row">
+        <div class="tb-hello">
+          <div class="h1">${greeting()}، ${name} 👋</div>
+          <div class="sub">${S.DAY_NAMES[new Date().getDay()]} ${num(new Date().getDate())} ${S.MONTHS[new Date().getMonth()]}</div>
+        </div>
+        <button class="lvl-chip" data-nav="#/stats" aria-label="مستواك ${num(li.level)} ${li.title}">
+          <span class="lvl-ring">${ring(li.pct, 30, 3)}<span class="num">${num(li.level)}</span></span>
+          <span class="lvl-meta"><b>${li.title}</b><span>${num(li.remain)} نقطة للمستوى ${num(li.level + 1)}</span></span>
+        </button>
+        <div class="coin-chip" title="عملاتك">🪙 ${num(st.coins)}</div>
+      </div>`;
+  };
+
+  /* ---------------- tabs ---------------- */
+  const TABS = [
+    { id: 'today', label: 'اليوم', icon: '🏠' },
+    { id: 'habits', label: 'عاداتي', icon: '📋' },
+    { id: 'stats', label: 'إحصائياتي', icon: '📊' },
+    { id: 'challenge', label: 'التحدي', icon: '🤝' },
+    { id: 'settings', label: 'الإعدادات', icon: '⚙️' }
+  ];
+  R.tabs = function (active) {
+    return TABS.map(t => `
+      <button class="tab ${t.id === active ? 'on' : ''}" data-nav="#/${t.id}" aria-current="${t.id === active ? 'page' : 'false'}">
+        <span class="ti">${t.icon}</span><span>${t.label}</span>
+      </button>`).join('');
+  };
+
+  /* ---------------- today ---------------- */
+  R.today = function (opts) {
+    const st = S.state;
+    const sel = (opts && opts.date) || S.today();
+    const isToday = sel === S.today();
+    const p = S.dayProgress(sel);
+    const habits = st.habits.filter(h => !h.archivedAt && S.scheduledOn(h, sel));
+    const li = S.levelInfo(st.xp);
+    const streak = maxCurrentStreak();
+    const xp = todayXp(sel);
+    const quote = D.QUOTES[(new Date().getDate() + new Date().getMonth()) % D.QUOTES.length];
+
+    let headline, sub;
+    if (!p.total) { headline = 'ابدأ أول عادة'; sub = 'اختر عادة صغيرة تكرّرها كل يوم، وستبني الفارق خلال أسابيع.'; }
+    else if (p.done === 0) { headline = 'يوم جديد، بداية جديدة'; sub = `عندك ${num(p.total)} عادات مستنية النهارده. ابدأ بأسهلها.`; }
+    else if (p.done < p.total) { headline = 'كمّل، إنت قريب'; sub = `خلّصت ${num(p.done)} من ${num(p.total)}. فاضل ${num(p.total - p.done)} بس.`; }
+    else { headline = 'يوم كامل! 🎉'; sub = 'كل عادات النهارده اتعملت. سلسلتك في أمان.'; }
+
+    // date strip: last 7 days
+    let strip = '';
+    for (let i = 6; i >= 0; i--) {
+      const d = S.addDays(new Date(), -i);
+      const k = S.dkey(d);
+      const pr = S.dayProgress(k);
+      strip += `<button class="daycell ${k === sel ? 'sel' : ''} ${k === S.today() ? 'today' : ''} ${pr.done ? 'has' : ''}"
+        data-day="${k}" aria-label="${S.DAY_NAMES[d.getDay()]} ${num(d.getDate())}">
+        <span class="dw">${S.DAY_SHORT[d.getDay()]}</span><span class="dn">${num(d.getDate())}</span><span class="dot"></span>
+      </button>`;
+    }
+
+    let list = '';
+    if (!habits.length) {
+      list = `<div class="empty"><span class="ei">🌱</span><b>مفيش عادات في هذا اليوم</b>
+        <p>ابدأ بعادة واحدة صغيرة. الاستمرار أهم من الكمية.</p>
+        <button class="btn primary" data-act="add-habit">+ أضف عادة</button></div>`;
+    } else {
+      list = habits.map(h => {
+        const c = S.countOn(sel, h.id);
+        const stt = S.statusOn(sel, h);
+        const target = h.target || 1;
+        const done = stt === 'done' || stt === 'shielded';
+        const skipped = stt === 'skipped';
+        const s = S.streakOf(h);
+        const prog = skipped ? 0 : Math.min(1, Math.max(0, c) / target);
+        const metaBits = [];
+        if (s > 0) metaBits.push(`<span class="flame">🔥 ${daysWord(s)}</span>`);
+        if (h.type === 'count') metaBits.push(`<span>${num(Math.max(0, c))} / ${num(target)} ${esc(h.unit || '')}</span>`);
+        if (skipped) metaBits.push('<span>تم التخطي بعذر</span>');
+        if (stt === 'shielded') metaBits.push('<span>🛡️ محمي بالدرع</span>');
+        if (h.reminder) metaBits.push(`<span>⏰ ${num(h.reminder)}</span>`);
+        return `<div class="habit ${done ? 'done' : ''} ${skipped ? 'skipped' : ''}" data-habit="${h.id}">
+          <div class="habit-ico" style="background:${h.color}22;border-color:${h.color}44">${h.icon}</div>
+          <div class="habit-main">
+            <div class="habit-name"><span class="nm">${esc(h.name)}</span>${h.difficulty === 3 ? '<span title="صعب">💪</span>' : ''}</div>
+            <div class="habit-meta">${metaBits.join('')}</div>
+            ${h.type === 'count' && !done ? `<div class="mini-bar"><i style="width:${pct(prog)}%"></i></div>` : ''}
+          </div>
+          <button class="icon-btn" data-menu="${h.id}" aria-label="خيارات ${esc(h.name)}">⋮</button>
+          <button class="check ${done ? 'on' : ''}" data-check="${h.id}" data-date="${sel}"
+            aria-label="${done ? 'إلغاء' : 'إتمام'} ${esc(h.name)}" aria-pressed="${done}">
+            ${done ? '✓' : (h.type === 'count' ? '+' : '')}
+          </button>
+        </div>`;
+      }).join('');
+    }
+
+    return `
+      <section class="hero">
+        <div class="hero-top">
+          <div class="ring-wrap">${ring(p.pct, 104, 9)}<div class="ring-txt"><b>${num(pct(p.pct))}%</b><span>${num(p.done)} من ${num(p.total)}</span></div></div>
+          <div class="hero-copy">
+            <div class="kicker">${isToday ? 'النهارده' : 'مراجعة يوم سابق'}</div>
+            <div class="title">${headline}</div>
+            <div class="desc">${sub}</div>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-pill"><b>🔥 ${num(streak)}</b><span>أطول سلسلة حالية</span></div>
+          <div class="stat-pill"><b>⚡ ${num(xp)}</b><span>نقاط اليوم</span></div>
+          <div class="stat-pill"><b>🛡️ ${num(st.shields)}</b><span>دروع الحماية</span></div>
+        </div>
+      </section>
+
+      <div class="datestrip" role="tablist" aria-label="أيام الأسبوع">${strip}</div>
+
+      <section class="section">
+        <div class="section-head"><h2>عادات ${isToday ? 'النهارده' : 'هذا اليوم'}</h2><span class="hint">${num(habits.length)} عادة</span></div>
+        ${list}
+      </section>
+
+      <section class="section">
+        <div class="quote">${esc(quote)}</div>
+      </section>
+
+      <div class="footnote">مستواك ${num(li.level)} · ${li.title} · ${num(li.into)} / ${num(li.span)} نقطة</div>
+    `;
+  };
+
+  /* ---------------- habits ---------------- */
+  R.habits = function () {
+    const st = S.state;
+    const active = st.habits.filter(h => !h.archivedAt);
+    const archived = st.habits.filter(h => h.archivedAt);
+
+    const row = (h, i, total) => {
+      const s = S.streakOf(h);
+      const daysTxt = (!h.days || h.days === 'all') ? 'كل يوم' : h.days.map(d => S.DAY_SHORT[d]).join(' ');
+      const bits = [daysTxt];
+      if (h.type === 'count') bits.push(`${num(h.target)} ${esc(h.unit || '')}`);
+      bits.push((D.DIFFICULTY[h.difficulty] || D.DIFFICULTY[1]).label);
+      if (h.reminder) bits.push('⏰ ' + num(h.reminder));
+      return `<div class="habit" data-habit="${h.id}">
+        <div class="habit-ico" style="background:${h.color}22;border-color:${h.color}44">${h.icon}</div>
+        <div class="habit-main" data-detail="${h.id}" role="button" tabindex="0" aria-label="تفاصيل ${esc(h.name)}">
+          <div class="habit-name"><span class="nm">${esc(h.name)}</span></div>
+          <div class="habit-meta"><span>${esc(bits.join(' · '))}</span>${S.noteOn(S.today(), h.id) ? '<span class="flame" style="color:var(--brand)" title="عندك ملاحظة النهارده">📝</span>' : ''}${s ? `<span class="flame">🔥 ${num(s)}</span>` : ''}</div>
+        </div>
+        <div class="habit-actions">
+          <button class="icon-btn" data-move="${h.id}" data-dir="-1" aria-label="لأعلى" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button class="icon-btn" data-move="${h.id}" data-dir="1" aria-label="لأسفل" ${i === total - 1 ? 'disabled' : ''}>↓</button>
+          <button class="icon-btn" data-edit="${h.id}" aria-label="تعديل ${esc(h.name)}">✏️</button>
+        </div>
+      </div>`;
+    };
+
+    const tpl = D.TEMPLATES.map((t, i) => `<button class="chip sm" data-tpl="${i}">${t.icon} ${esc(t.name)}</button>`).join('');
+
+    return `
+      <section class="section" style="margin-top:10px">
+        <div class="section-head"><h2>عاداتك (${num(active.length)})</h2>
+          <span class="hint"><button class="btn sm primary" data-act="add-habit">+ عادة جديدة</button></span></div>
+        ${active.length ? active.map((h, i) => row(h, i, active.length)).join('') :
+          `<div class="empty"><span class="ei">📋</span><b>لسه مفيش عادات</b><p>اختار من القوالب الجاهزة تحت أو أضف عادة من عندك.</p>
+           <button class="btn primary" data-act="add-habit">+ أضف عادة</button></div>`}
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>قوالب جاهزة</h2><span class="hint">دوسة واحدة تضيفها</span></div>
+        <div class="chips">${tpl}</div>
+      </section>
+
+      ${archived.length ? `<section class="section">
+        <div class="section-head"><h2>مؤرشفة (${num(archived.length)})</h2></div>
+        ${archived.map(h => `<div class="habit off">
+          <div class="habit-ico">${h.icon}</div>
+          <div class="habit-main"><div class="habit-name"><span class="nm">${esc(h.name)}</span></div>
+          <div class="habit-meta"><span>مؤرشفة</span></div></div>
+          <button class="btn sm" data-unarchive="${h.id}">إرجاع</button>
+        </div>`).join('')}
+      </section>` : ''}
+
+      <div class="footnote">العادات المؤرشفة بتختفي من يومك لكن تاريخها محفوظ.</div>
+    `;
+  };
+
+  /* ---------------- habit detail ---------------- */
+  R.habitBody = function (h) {
+    const s = S.habitStats(h);
+    const notes = S.notesFor(h.id, 10);
+    const cells = s.series.map(x => {
+      let cls = '';
+      if (!x.sch) cls = 'off';
+      else if (x.st === 'done' || x.st === 'shielded') cls = 'l4';
+      else if (x.st === 'skipped') cls = 'sk';
+      else if (x.st === 'partial') cls = 'l2';
+      return `<div class="hm ${cls} ${x.k === S.today() ? 'today' : ''}" title="${num(x.k)}"></div>`;
+    }).join('');
+    const wdBars = S.DAY_NAMES.map((d, i) => {
+      const p = s.wdt[i] ? s.wd[i] / s.wdt[i] : 0;
+      return `<div class="wd"><span class="wd-l">${S.DAY_SHORT[i]}</span><span class="wd-b"><i style="width:${Math.round(p * 100)}%"></i></span><span class="wd-n">${num(Math.round(p * 100))}%</span></div>`;
+    }).join('');
+    const daysTxt = (!h.days || h.days === 'all') ? 'كل يوم' : h.days.map(d => S.DAY_NAMES[d]).join('، ');
+    return `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
+        <div class="habit-ico" style="background:${h.color}22;border-color:${h.color}44;width:52px;height:52px;font-size:24px">${h.icon}</div>
+        <div style="flex:1;min-width:0">
+          <h3 style="margin:0">${esc(h.name)}</h3>
+          <div class="msub" style="margin:2px 0 0">${esc(daysTxt)} · ${(D.DIFFICULTY[h.difficulty] || D.DIFFICULTY[1]).label}${h.reminder ? ' · ⏰ ' + num(h.reminder) : ''}</div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="metric"><span class="ico">🔥</span><b>${num(s.current)}</b><span>سلسلة حالية</span></div>
+        <div class="metric"><span class="ico">🏅</span><b>${num(s.best)}</b><span>أطول سلسلة</span></div>
+        <div class="metric"><span class="ico">✅</span><b>${num(s.allTime)}</b><span>مرة مكتملة</span></div>
+        <div class="metric"><span class="ico">📊</span><b>${num(Math.round(s.rate * 100))}%</b><span>آخر ١٢ أسبوع</span></div>
+      </div>
+      <div class="card pad-sm" style="margin-top:12px">
+        <div class="heatmap">${cells}</div>
+        <div class="legend"><span>أقل</span><i class="hm"></i><i class="hm l2"></i><i class="hm l4"></i><i class="hm sk"></i><span>بعذر</span></div>
+      </div>
+      <div class="card pad-sm" style="margin-top:10px">
+        <div class="card-sub" style="margin-bottom:8px">أيام الأسبوع الأقوى</div>
+        ${wdBars}
+      </div>
+      <div class="card pad-sm" style="margin-top:10px">
+        <div class="card-sub" style="margin-bottom:8px">📝 ملاحظاتي ${notes.length ? '· ' + num(S.notesCount(h.id)) : ''}</div>
+        <textarea id="nt-box" class="input" maxlength="500" placeholder="إيه اللي ساعدك النهارده؟ أو إيه اللي عطّلك؟">${esc(S.noteOn(S.today(), h.id))}</textarea>
+        <button class="btn primary block" id="nt-save" style="margin-top:8px">حفظ ملاحظة اليوم</button>
+        ${notes.length ? `<div class="nt-list">${notes.map(n => `<div class="nt-row"><div class="nt-d">${num(fmtDate(n.date))}</div><div class="nt-t">${esc(n.text)}</div><button class="nt-x" data-ntdel="${n.date}" aria-label="حذف الملاحظة">✕</button></div>`).join('')}</div>` : '<p class="msub" style="margin:10px 0 0">لسه مفيش ملاحظات. اكتب أول واحدة فوق.</p>'}
+      </div>`;
+  };
+
+  /* ---------------- stats ---------------- */
+  R.stats = function () {
+    const st = S.state;
+    const s = S.computeStats();
+    const li = S.levelInfo(st.xp);
+
+    // heatmap: last 84 days, aligned to Saturday columns
+    const end = new Date();
+    let start = S.addDays(end, -83);
+    while (start.getDay() !== 6) start = S.addDays(start, -1);
+    let cells = '', cursor = new Date(start), guard = 0;
+    while (cursor <= end && guard++ < 120) {
+      const k = S.dkey(cursor);
+      const p = S.dayProgress(k);
+      const lv = p.total === 0 ? 0 : p.done === 0 ? 0 : p.done >= p.total ? 4 : p.done / p.total > .6 ? 3 : p.done / p.total > .3 ? 2 : 1;
+      cells += `<div class="hm ${lv ? 'l' + lv : ''} ${k === S.today() ? 'today' : ''}" title="${num(k)} — ${num(p.done)}/${num(p.total)}"></div>`;
+      cursor = S.addDays(cursor, 1);
+    }
+
+    // weekly bars: last 8 weeks
+    let bars = '';
+    for (let w = 7; w >= 0; w--) {
+      let done = 0, total = 0;
+      for (let d = 0; d < 7; d++) {
+        const day = S.addDays(new Date(), -(w * 7 + (6 - d)));
+        const k = S.dkey(day);
+        if (k > S.today()) continue;
+        const p = S.dayProgress(k);
+        done += p.done; total += p.total;
+      }
+      const p = total ? done / total : 0;
+      bars += `<div class="bar ${w === 0 ? 'cur' : ''}"><i style="height:${Math.max(3, pct(p))}%"></i><span>${w === 0 ? 'الحالي' : '−' + num(w)}</span></div>`;
+    }
+
+    const rows = st.habits.filter(h => !h.archivedAt).map(h => {
+      let d = 0, t = 0;
+      for (let i = 0; i < 30; i++) {
+        const k = S.dkey(S.addDays(new Date(), -i));
+        if (!S.scheduledOn(h, k)) continue;
+        t++;
+        const stt = S.statusOn(k, h);
+        if (stt === 'done' || stt === 'shielded') d++;
+      }
+      let totalDone = 0;
+      Object.keys(st.log).forEach(k => {
+        const v = st.log[k][h.id];
+        if (v > 0 && v >= (h.target || 1)) totalDone++;
+      });
+      return `<tr>
+        <td><span class="nm">${h.icon} ${esc(h.name)}</span></td>
+        <td class="num">${num(S.streakOf(h))}</td>
+        <td class="num">${num(t ? Math.round((d / t) * 100) : 0)}%</td>
+        <td class="num">${num(totalDone)}</td>
+      </tr>`;
+    }).join('');
+
+    const badgePreview = D.BADGES.slice(0, 6).map(b => {
+      const on = !!st.badges[b.id];
+      return `<button class="badge ${on ? 'on' : ''} ${b.tier === 'epic' ? 'epic' : ''}" data-badge="${b.id}">
+        <span class="bi">${b.icon}</span><span class="bn">${esc(b.name)}</span>
+        <span class="bp">${on ? 'مفتوح' : 'مقفول'}</span></button>`;
+    }).join('');
+
+    const wk = S.weekStats(0), lw = S.weekStats(1);
+    const delta = Math.round((wk.pct - lw.pct) * 100);
+    const deltaTxt = lw.total === 0 ? 'أول أسبوع ليك' : (delta > 0 ? `+${num(delta)}% عن الأسبوع اللي فات` : delta < 0 ? `${num(delta)}% عن الأسبوع اللي فات` : 'زي الأسبوع اللي فات');
+    const bestDayName = wk.bestDay ? S.DAY_NAMES[S.parseKey(wk.bestDay).getDay()] : '—';
+    const review = wk.total === 0
+      ? 'لسه مفيش تسجيل الأسبوع ده. ابدأ النهارده وارجع هنا آخر الأسبوع.'
+      : wk.pct >= 0.9 ? 'أسبوع ممتاز! ثبّت على نفس الإيقاع.'
+      : wk.pct >= 0.7 ? 'أسبوع كويس. لو كمّلت يومين كمان، تبقى من أفضل أسابيعك.'
+      : wk.pct >= 0.4 ? 'في تقدّم، بس الأسبوع ده كان متذبذب. اختار عادة واحدة والتزم بيها كل يوم.'
+      : 'أسبوع صعب، وده طبيعي. ابدأ بكرة بعادة واحدة صغيرة بدل ما تحاول تعمل كل حاجة.';
+
+    return `
+      <section class="section" style="margin-top:10px">
+        <div class="card">
+          <div class="section-head" style="margin-bottom:6px"><h2>مراجعة الأسبوع</h2><span class="hint">${fmtDate(wk.start)} → ${fmtDate(wk.end)}</span></div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <div class="ring-wrap" style="width:64px;height:64px">${ring(wk.pct, 64, 6)}<div class="ring-txt"><b style="font-size:15px">${num(pct(wk.pct))}%</b></div></div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13.5px;font-weight:800">${num(wk.done)} من ${habitsWord(wk.total)}</div>
+              <div class="card-sub">${deltaTxt}</div>
+            </div>
+            <div style="text-align:center"><b style="font-size:16px">${num(wk.perfect)}</b><div class="card-sub">${wk.perfect === 1 ? 'يوم كامل' : 'أيام كاملة'}</div></div>
+          </div>
+          <div class="card-sub" style="margin-top:10px;line-height:1.6">أفضل يوم: <b>${esc(bestDayName)}</b> · ${esc(review)}</div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="card" style="background:radial-gradient(120% 120% at 0% 0%, var(--brand-soft), transparent 60%),linear-gradient(160deg,var(--card-3),var(--card))">
+          <div style="display:flex;align-items:center;gap:14px">
+            <div class="ring-wrap" style="width:72px;height:72px">${ring(li.pct, 72, 7)}<div class="ring-txt"><b style="font-size:17px">${num(li.level)}</b></div></div>
+            <div style="flex:1;min-width:0">
+              <div class="card-sub">مستواك الحالي</div>
+              <div style="font-size:18px;font-weight:900">${li.title}</div>
+              <div class="card-sub">${num(li.into)} / ${num(li.span)} نقطة · باقي ${num(li.remain)} للمستوى ${num(li.level + 1)}</div>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:14px">
+            <button class="btn sm gold" data-act="buy-shield">🛡️ اشتري درع بـ ${num(D.SHIELD_COST)} 🪙</button>
+            <button class="btn sm" data-nav="#/badges">🏅 كل الأوسمة</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="grid2">
+          <div class="metric"><span class="ico">✅</span><b>${num(s.totalDone)}</b><span>عادة مكتملة</span></div>
+          <div class="metric"><span class="ico">🔥</span><b>${num(s.bestStreak)}</b><span>أطول سلسلة</span></div>
+          <div class="metric"><span class="ico">☀️</span><b>${num(s.perfectDays)}</b><span>يوم مثالي</span></div>
+          <div class="metric"><span class="ico">📅</span><b>${num(s.activeDays)}</b><span>يوم فيه إنجاز</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>خريطة الالتزام</h2><span class="hint">آخر ١٢ أسبوع</span></div>
+        <div class="card pad-sm">
+          <div class="heatmap">${cells}</div>
+          <div class="legend"><span>أقل</span><i class="hm"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i><span>أكثر</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>نسبة الالتزام الأسبوعية</h2></div>
+        <div class="card pad-sm"><div class="bars">${bars}</div></div>
+      </section>
+
+      ${rows ? `<section class="section">
+        <div class="section-head"><h2>تفاصيل كل عادة</h2><span class="hint">آخر ٣٠ يوم</span></div>
+        <div class="card pad-sm"><table class="htable">
+          <thead><tr><th>العادة</th><th>سلسلة</th><th>نسبة</th><th>مرات</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>
+      </section>` : ''}
+
+      <section class="section">
+        <div class="section-head"><h2>أوسمة حديثة</h2><span class="hint"><button class="btn sm ghost" data-nav="#/badges">الكل ›</button></span></div>
+        <div class="badge-grid">${badgePreview}</div>
+      </section>
+
+      <div class="btn-row" style="margin-top:18px">
+        <button class="btn primary" style="flex:1" data-act="share-card">📸 بطاقة مشاركة</button>
+        <button class="btn" data-act="share-progress">📤 شارك نص</button>
+      </div>
+      <div class="footnote">كل الأرقام محسوبة على جهازك من سجلّك، مفيش سيرفر.</div>
+    `;
+  };
+
+  /* ---------------- badges ---------------- */
+  R.badges = function (filter) {
+    const st = S.state;
+    const s = S.computeStats();
+    filter = filter || 'all';
+    const list = D.BADGES.filter(b => filter === 'all' ? true : filter === 'on' ? !!st.badges[b.id] : !st.badges[b.id]);
+    const unlocked = D.BADGES.filter(b => st.badges[b.id]).length;
+
+    const cards = list.map(b => {
+      const on = !!st.badges[b.id];
+      const val = Math.min(s[b.metric] || 0, b.goal);
+      const p = on ? 1 : (s[b.metric] || 0) / b.goal;
+      return `<button class="badge ${on ? 'on' : ''} ${b.tier === 'epic' ? 'epic' : ''}" data-badge="${b.id}">
+        <span class="bi">${b.icon}</span><span class="bn">${esc(b.name)}</span>
+        <span class="bp">${on ? 'مفتوح ✓' : `${num(val)} / ${num(b.goal)}`}</span>
+        ${on ? '' : `<span class="prog"><i style="width:${pct(Math.min(1, p))}%"></i></span>`}
+      </button>`;
+    }).join('');
+
+    return `
+      <section class="section" style="margin-top:10px">
+        <div class="card" style="text-align:center">
+          <div style="font-size:30px">🏅</div>
+          <div style="font-size:20px;font-weight:900;margin-top:4px">${num(unlocked)} من ${num(D.BADGES.length)}</div>
+          <div class="card-sub">كل وسم بيفتح لما توصل لهدفه، ويفضل معاك للأبد.</div>
+        </div>
+      </section>
+      <div class="chips" style="margin-top:14px">
+        <button class="chip ${filter === 'all' ? 'on' : ''}" data-bfilter="all">الكل</button>
+        <button class="chip ${filter === 'on' ? 'on' : ''}" data-bfilter="on">مفتوحة</button>
+        <button class="chip ${filter === 'off' ? 'on' : ''}" data-bfilter="off">مقفولة</button>
+      </div>
+      <section class="section"><div class="badge-grid">${cards || '<div class="empty"><span class="ei">🔍</span><b>مفيش نتائج</b></div>'}</div></section>
+      <div class="footnote">الأوسمة بتتفتح تلقائيًا بعد أي إنجاز. مفيش شراء ولا إعلانات.</div>
+    `;
+  };
+
+  /* ---------------- challenge ---------------- */
+  R.challenge = function () {
+    const st = S.state;
+    const created = (st.challenges.created || []).slice().reverse();
+    const joined = (st.challenges.joined || []).slice().reverse();
+    const habitOpts = st.habits.filter(h => !h.archivedAt).map(h => `<option value="${esc(h.name)}">${esc(h.name)}</option>`).join('');
+
+    const createdCards = created.map(c => {
+      const rows = (st.challenges.board[c.id] || []).slice().sort((a, b) => b.score - a.score);
+      const board = rows.length ? rows.map((r, i) => `
+        <div class="rank ${i === 0 ? 'first' : ''}">
+          <span class="pos">${i === 0 ? '🥇' : num(i + 1)}</span>
+          <span class="nm">${esc(r.name)}${r.me ? ' (أنت)' : ''}</span>
+          <span class="sc">${num(r.score)} <small>نقطة</small></span>
+        </div>`).join('') : `<div class="card-sub" style="padding:6px 0">لسه محدش بعت نتيجته. ابعت اللينك لأصحابك.</div>`;
+      return `<div class="chal-card" style="margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="habit-ico" style="background:var(--brand-soft)">${c.icon || '🤝'}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:900;font-size:15px">${esc(c.habit)}</div>
+            <div class="card-sub">${num(c.days)} يوم · بدأ ${fmtDate(c.start)}</div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn sm primary" data-share-chal="${c.id}">📤 ابعت التحدي</button>
+          <button class="btn sm" data-copy-chal="${c.id}">🔗 انسخ اللينك</button>
+        </div>
+        <div class="divider" style="margin:12px 0"></div>
+        <div class="card-sub" style="margin-bottom:6px">لوحة المتصدرين</div>
+        ${board}
+      </div>`;
+    }).join('');
+
+    const joinedCards = joined.map(j => {
+      const h = st.habits.find(x => x.id === j.habitId);
+      const done = h ? countChallengeDone(h, j.start) : 0;
+      const days = j.days || 7;
+      return `<div class="card" style="margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="habit-ico">${j.icon || '🥊'}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:800;font-size:14px">${esc(j.habit)}</div>
+            <div class="card-sub">تحدي من ${esc(j.from)} · ${num(days)} يوم</div>
+          </div>
+          <div style="text-align:center"><b style="font-size:18px">${num(done)}</b><div class="card-sub">من ${num(days)}</div></div>
+        </div>
+        <div class="mini-bar" style="margin-top:10px"><i style="width:${pct(Math.min(1, done / days))}%"></i></div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn sm primary" data-send-result="${j.id}">📨 ابعت نتيجتك</button>
+          <button class="btn sm" data-nav="#/today">سجّل النهارده</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    return `
+      <section class="section" style="margin-top:10px">
+        <div class="chal-card">
+          <div style="font-size:15px;font-weight:900">تحدّي الأصدقاء 🤝</div>
+          <div class="card-sub" style="margin-top:4px">اعمل تحدي عادة، ابعت اللينك لأصحابك على واتساب، وكل واحد يسجّل من جهازه. اللي يجمع أكتر نقاط يكسب.</div>
+          <div class="field" style="margin-top:14px">
+            <label for="ch-name">اسم التحدي</label>
+            <input class="input" id="ch-name" list="habit-names" placeholder="مثال: 7 أيام قراءة" maxlength="60" />
+            <datalist id="habit-names">${habitOpts}</datalist>
+          </div>
+          <div class="field">
+            <label>المدة</label>
+            <div class="chips" id="ch-days">
+              <button class="chip on" data-days="7">٧ أيام</button>
+              <button class="chip" data-days="14">١٤ يوم</button>
+              <button class="chip" data-days="30">٣٠ يوم</button>
+            </div>
+          </div>
+          <button class="btn primary block" data-act="create-challenge">أنشئ التحدي وابعت اللينك</button>
+        </div>
+      </section>
+
+      ${createdCards ? `<section class="section"><div class="section-head"><h2>تحدياتك</h2><span class="hint">${num(created.length)} تحدي</span></div>${createdCards}</section>` : ''}
+      ${joinedCards ? `<section class="section"><div class="section-head"><h2>تحديات انضممت لها</h2></div>${joinedCards}</section>` : ''}
+      ${(!createdCards && !joinedCards) ? `<section class="section"><div class="empty"><span class="ei">🥊</span><b>ابدأ أول تحدي</b><p>التحدي مع صديق بيرفع الالتزام أكتر من أي تذكير.</p></div></section>` : ''}
+
+      <div class="footnote">التحديات بتشتغل باللينك نفسه، بدون حساب ولا سيرفر، فمحدش يقدر يشوف بياناتك غير اللي إنت بتبعته.</div>
+    `;
+  };
+
+  function countChallengeDone(habit, start) {
+    let done = 0;
+    const s = S.parseKey(start || S.today());
+    for (let i = 0; i < 400; i++) {
+      const k = S.dkey(S.addDays(s, i));
+      if (k > S.today()) break;
+      const st = S.statusOn(k, habit);
+      if (st === 'done' || st === 'shielded') done++;
+    }
+    return done;
+  }
+
+  /* ---------------- join (challenge landing) ---------------- */
+  R.join = function (payload, error) {
+    if (error) {
+      return `<section class="section" style="margin-top:24px"><div class="empty">
+        <span class="ei">😕</span><b>اللينك مش مظبوط</b><p>${esc(error)}</p>
+        <button class="btn primary" data-nav="#/today">افتح التطبيق</button></div></section>`;
+    }
+    const p = payload;
+    const st = S.state;
+    const already = (st.challenges.joined || []).find(j => j.id === p.id);
+    const myHabit = already ? st.habits.find(h => h.id === already.habitId) : null;
+    const done = myHabit ? countChallengeDone(myHabit, p.start) : 0;
+    return `
+      <section class="section" style="margin-top:16px">
+        <div class="chal-card" style="text-align:center;padding:24px 16px">
+          <div style="font-size:46px">${p.icon || '🤝'}</div>
+          <div class="card-sub" style="margin-top:6px">${esc(p.from)} تحدّاك</div>
+          <div style="font-size:22px;font-weight:900;margin:6px 0">${esc(p.habit)}</div>
+          <div class="card-sub">${num(p.days)} يوم · ابدأ من ${fmtDate(p.start)}</div>
+          <div class="divider"></div>
+          ${already ? `
+            <div style="font-size:14px;font-weight:800">إنت داخل التحدي بالفعل 👌</div>
+            <div class="card-sub" style="margin:6px 0 14px">سجّلت ${num(done)} من ${num(p.days)} يوم</div>
+            <div class="btn-row">
+              <button class="btn primary" data-nav="#/today">سجّل النهارده</button>
+              <button class="btn" data-send-result="${already.id}">📨 ابعت نتيجتك</button>
+            </div>`
+          : `
+            <div class="card-sub" style="margin-bottom:14px">لو قبلت، هنضيف العادة على جهازك وتقدر تسجّل كل يوم. مفيش حساب ولا بيانات بتطلع منك.</div>
+            <button class="btn primary block" data-accept-chal="1">✅ اقبل التحدي وابدأ</button>`}
+        </div>
+      </section>
+      <div class="footnote">التحدي محفوظ في اللينك نفسه، والتطبيق بيشتغل من غير إنترنت.</div>`;
+  };
+
+  /* ---------------- settings ---------------- */
+  R.settings = function () {
+    const p = S.state.profile;
+    const st = S.state;
+    const installable = !!window.__installPrompt;
+    return `
+      <section class="section" style="margin-top:10px">
+        <div class="card">
+          <div class="field">
+            <label for="set-name">اسمك</label>
+            <input class="input" id="set-name" value="${esc(p.name)}" maxlength="30" placeholder="اسمك اللي يظهر في التحديات" />
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>المظهر</label>
+            <div class="seg" id="set-theme">
+              <button data-set-theme="dark" class="${p.theme === 'dark' ? 'on' : ''}">داكن</button>
+              <button data-set-theme="light" class="${p.theme === 'light' ? 'on' : ''}">فاتح</button>
+              <button data-set-theme="auto" class="${p.theme === 'auto' ? 'on' : ''}">تلقائي</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="card">
+          <div class="switchrow">
+            <div class="txt"><b>التنبيهات</b><span>تذكير يومي بالعادات اللي لسه ما اتعملتش</span></div>
+            <button class="switch ${p.reminders ? 'on' : ''}" data-toggle="reminders" aria-label="التنبيهات" aria-pressed="${p.reminders}"><i></i></button>
+          </div>
+          <div class="switchrow">
+            <div class="txt"><b>وقت التذكير</b><span>هيوصلك تنبيه بالعادات المتبقية</span></div>
+            <input class="input" id="set-reminder" type="time" value="${p.reminderTime}" style="width:120px;flex:none" />
+          </div>
+          <div class="switchrow">
+            <div class="txt"><b>الأصوات</b><span>نغمة قصيرة عند إتمام عادة</span></div>
+            <button class="switch ${p.sound ? 'on' : ''}" data-toggle="sound" aria-label="الأصوات" aria-pressed="${p.sound}"><i></i></button>
+          </div>
+          <div class="switchrow">
+            <div class="txt"><b>الاهتزاز</b><span>على الموبايل عند الإتمام</span></div>
+            <button class="switch ${p.haptics ? 'on' : ''}" data-toggle="haptics" aria-label="الاهتزاز" aria-pressed="${p.haptics}"><i></i></button>
+          </div>
+          <div class="switchrow">
+            <div class="txt"><b>أرقام عربية</b><span>عرض ١٢٣ بدل 123</span></div>
+            <button class="switch ${p.digits === 'arabic' ? 'on' : ''}" data-toggle="digits" aria-label="أرقام عربية" aria-pressed="${p.digits === 'arabic'}"><i></i></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="card">
+          <div class="card-sub" style="margin-bottom:6px">إزاي التذكير بيشتغل؟</div>
+          <p class="hintline" style="margin:0 0 12px">التنبيه بيوصلك والتطبيق مفتوح أو متثبت على الشاشة. لو قفلت المتصفح تمامًا مش هيوصلك، فالأحسن تثبّت التطبيق وتسيبه في الخلفية. على الآيفون لازم تضيفه للشاشة الرئيسية الأول.</p>
+          <button class="btn block" data-act="test-notify">🔔 جرّب تنبيه دلوقتي</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>التطبيق</h2></div>
+        <div class="sec-list">
+          <button class="sec-item" data-act="install">
+            <span class="si">📲</span>
+            <span class="st"><b>ثبّت التطبيق على الشاشة</b><span>${installable ? 'جاهز للتثبيت الآن' : 'يفتح كتطبيق مستقل ويشتغل أوفلاين'}</span></span>
+            <span class="arrow">›</span>
+          </button>
+          <button class="sec-item" data-act="export">
+            <span class="si">💾</span><span class="st"><b>تصدير نسخة احتياطية</b><span>ملف JSON فيه كل بياناتك</span></span><span class="arrow">›</span>
+          </button>
+          <button class="sec-item" data-act="import">
+            <span class="si">📥</span><span class="st"><b>استيراد نسخة</b><span>استرجع بياناتك من ملف</span></span><span class="arrow">›</span>
+          </button>
+          <button class="sec-item" data-act="demo">
+            <span class="si">🧪</span><span class="st"><b>تجربة سريعة ببيانات تجريبية</b><span>تشوف الشكل الكامل قبل ما تبدأ</span></span><span class="arrow">›</span>
+          </button>
+          <button class="sec-item" data-act="reset">
+            <span class="si">🗑️</span><span class="st"><b>مسح كل البيانات</b><span>يرجّع التطبيق من الأول</span></span><span class="arrow">›</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>عن التطبيق</h2></div>
+        <div class="card">
+          <div class="card-title">عاداتي — الإصدار 1.0</div>
+          <div class="card-sub" style="margin-top:6px;line-height:1.7">
+            تطبيق عربي لتتبّع العادات، مبني ليكون سريع وخفيف ويشتغل بدون إنترنت وبدون حساب.
+            كل بياناتك محفوظة على جهازك فقط (localStorage)، ومفيش أي إرسال لأي سيرفر.
+            التصدير والاستيراد هما طريقتك لنقل البيانات بين الأجهزة.
+          </div>
+          <div class="divider"></div>
+          <div class="card-sub">عدد عاداتك: ${num(st.habits.length)} · سجلّك فيه ${num(Object.keys(st.log).length)} يوم</div>
+        </div>
+      </section>
+      <div class="footnote">صُنع ليكون مجاني بالكامل، بدون إعلانات ولا اشتراكات.</div>`;
+  };
+
+  /* ---------------- welcome / onboarding ---------------- */
+  R.welcome = function () {
+    const tpl = D.TEMPLATES.slice(0, 12).map((t, i) => `<button class="chip" data-wtpl="${i}">${t.icon} ${esc(t.name)}</button>`).join('');
+    return `
+      <section class="section" style="margin-top:8px">
+        <div class="hero" style="text-align:center;padding:26px 18px">
+          <div style="font-size:48px">🌱</div>
+          <div class="title" style="font-size:24px;margin-top:8px">أهلًا بك في عاداتي</div>
+          <div class="desc" style="margin-top:6px">تتبّع عاداتك، اكسب مستويات وأوسمة، وتحدّى أصحابك. كل ده على جهازك، بدون حساب.</div>
+        </div>
+      </section>
+      <section class="section">
+        <div class="card">
+          <div class="field">
+            <label for="w-name">اسمك (اختياري)</label>
+            <input class="input" id="w-name" placeholder="مثال: محمد" maxlength="30" />
+          </div>
+          <div class="field">
+            <label>اختار عادات تبدأ بيها</label>
+            <div class="chips" id="w-tpl">${tpl}</div>
+            <div class="hintline">دوس على اللي تحبه. تقدر تضيف أو تغيّر أي حاجة بعدين.</div>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="w-time">وقت التذكير اليومي</label>
+            <input class="input" id="w-time" type="time" value="20:00" />
+          </div>
+        </div>
+        <button class="btn primary block" style="margin-top:16px" data-act="finish-welcome">يلا نبدأ 🚀</button>
+        <button class="btn ghost block" style="margin-top:8px" data-act="skip-welcome">ابدأ بدون عادات دلوقتي</button>
+        <div class="footnote">مفيش تسجيل ولا بريد. بياناتك على جهازك بس.</div>
+      </section>`;
+  };
+
+  window.R = R;
+  window.U = { num, esc, pct, ring };
+})();
+/* ============================================================
+   عاداتي — التفاعلات (أزرار، نوافذ، أصوات، احتفالات)
+   ============================================================ */
+(function () {
+  const S = window.Store;
+  const D = window.DATA;
+  const { num, esc } = window.U;
+
+  const UI = {};
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.prototype.slice.call(document.querySelectorAll(sel));
+
+  /* ---------------- sound & haptics ---------------- */
+  let actx = null;
+  function tone(freq, dur, type, gain) {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      g.gain.value = gain == null ? 0.05 : gain;
+      o.connect(g); g.connect(actx.destination);
+      const t = actx.currentTime;
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) { /* silent */ }
+  }
+  UI.sound = function (kind) {
+    if (!S.state.profile.sound) return;
+    if (kind === 'done') { tone(660, .12, 'sine', .05); setTimeout(() => tone(880, .16, 'sine', .045), 90); }
+    else if (kind === 'badge') { tone(880, .12, 'triangle', .05); setTimeout(() => tone(1180, .14, 'triangle', .045), 100); setTimeout(() => tone(1480, .18, 'triangle', .04), 210); }
+    else if (kind === 'error') { tone(200, .18, 'sawtooth', .03); }
+    else if (kind === 'tap') { tone(520, .07, 'sine', .03); }
+  };
+  UI.haptic = function (ms) {
+    if (!S.state.profile.haptics) return;
+    if (navigator.vibrate) { try { navigator.vibrate(ms || 14); } catch (e) {} }
+  };
+
+  /* ---------------- toast ---------------- */
+  UI.toast = function (msg, kind, icon) {
+    const root = $('#toasts');
+    const el = document.createElement('div');
+    el.className = 'toast ' + (kind || '');
+    el.innerHTML = `<span class="tic">${icon || (kind === 'gold' ? '🏅' : kind === 'good' ? '✅' : 'ℹ️')}</span><span>${esc(msg)}</span>`;
+    root.appendChild(el);
+    while (root.children.length > 3) { root.removeChild(root.firstElementChild); }
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, 2400);
+  };
+
+  /* ---------------- confetti ---------------- */
+  UI.confetti = function (strong) {
+    const cv = $('#fx');
+    if (!cv) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const colors = ['#1fd0a6', '#f5c451', '#63a9ff', '#a98bff', '#ff8a65', '#ffffff'];
+    const N = strong ? 120 : 70;
+    const parts = [];
+    for (let i = 0; i < N; i++) {
+      parts.push({
+        x: innerWidth / 2 + (Math.random() - .5) * 120,
+        y: innerHeight * 0.32 + (Math.random() - .5) * 60,
+        vx: (Math.random() - .5) * 9,
+        vy: -Math.random() * 9 - 3,
+        w: 4 + Math.random() * 6, h: 6 + Math.random() * 8,
+        rot: Math.random() * Math.PI, vr: (Math.random() - .5) * .3,
+        c: colors[(Math.random() * colors.length) | 0], life: 1
+      });
+    }
+    let t0 = performance.now();
+    (function frame(now) {
+      const dt = Math.min(32, now - t0) / 16.67; t0 = now;
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      let alive = false;
+      parts.forEach(p => {
+        p.vy += .28 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+        p.life -= .006 * dt;
+        if (p.life > 0 && p.y < innerHeight + 40) {
+          alive = true;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+      });
+      if (alive) requestAnimationFrame(frame);
+      else ctx.clearRect(0, 0, innerWidth, innerHeight);
+    })(t0);
+  };
+
+  /* ---------------- modal ---------------- */
+  UI.modal = function (html, opts) {
+    const root = $('#modal-root');
+    root.innerHTML = `<div class="modal-back" data-close="1"></div>
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-grab"></div>${html}
+      </div>`;
+    root.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (opts && opts.onOpen) setTimeout(() => opts.onOpen(root), 30);
+    const focusable = root.querySelector('input,button,select,textarea');
+    if (focusable) { try { focusable.focus({ preventScroll: true }); } catch (e) {} }
+  };
+  UI.close = function () {
+    const root = $('#modal-root');
+    root.hidden = true; root.innerHTML = '';
+    document.body.style.overflow = '';
+  };
+  UI.confirm = function (title, msg, okLabel, danger, cb) {
+    UI.modal(`<h3>${esc(title)}</h3><p class="msub">${esc(msg)}</p>
+      <div class="modal-actions">
+        <button class="btn" data-close="1">إلغاء</button>
+        <button class="btn ${danger ? 'danger' : 'primary'}" id="cf-ok">${esc(okLabel || 'تأكيد')}</button>
+      </div>`);
+    $('#cf-ok').addEventListener('click', () => { UI.close(); cb(); });
+  };
+
+  /* ---------------- habit editor ---------------- */
+  UI.habitEditor = function (habit) {
+    const h = habit || {};
+    const isEdit = !!habit;
+    const icons = D.ICONS.map(i => `<button type="button" data-hicon="${i}" class="${(h.icon || '⭐') === i ? 'on' : ''}">${i}</button>`).join('');
+    const colors = D.COLORS.map(c => `<button type="button" class="swatch ${(h.color || D.COLORS[0]) === c ? 'on' : ''}" data-hcolor="${c}" style="background:${c}" aria-label="لون"></button>`).join('');
+    const dayChips = S.DAY_NAMES.map((d, i) => {
+      const on = (!h.days || h.days === 'all') ? true : h.days.indexOf(i) !== -1;
+      return `<button type="button" class="chip sm ${on ? 'on' : ''}" data-hday="${i}">${S.DAY_SHORT[i]}</button>`;
+    }).join('');
+    const isCount = h.type === 'count';
+    const diff = h.difficulty || 1;
+
+    UI.modal(`
+      <h3>${isEdit ? 'تعديل العادة' : 'عادة جديدة'}</h3>
+      <p class="msub">${isEdit ? 'التعديل بيسري من النهارده، وتاريخك القديم بيفضل زي ما هو.' : 'ابدأ صغير: عادة واحدة واضحة أهم من خمس عادات مبهمة.'}</p>
+      <div class="field"><label for="h-name">اسم العادة</label>
+        <input class="input" id="h-name" maxlength="60" placeholder="مثال: قراءة 10 صفحات" value="${esc(h.name || '')}" /></div>
+      <div class="field"><label>الأيقونة</label><div class="iconpick">${icons}</div></div>
+      <div class="field"><label>اللون</label><div class="chips" id="h-colors">${colors}</div></div>
+      <div class="field"><label>نوع العادة</label>
+        <div class="seg" id="h-type">
+          <button type="button" data-htype="simple" class="${isCount ? '' : 'on'}">مرة واحدة</button>
+          <button type="button" data-htype="count" class="${isCount ? 'on' : ''}">عدّاد</button>
+        </div>
+        <div class="hintline">العدّاد للعادات اللي بتتكرر (٨ أكواب ماء، ٥٠٠٠ خطوة...)</div>
+      </div>
+      <div class="field" id="h-target-wrap" style="${isCount ? '' : 'display:none'}">
+        <label for="h-target">الهدف اليومي</label>
+        <div style="display:flex;gap:8px">
+          <input class="input" id="h-target" type="number" min="1" max="999" inputmode="numeric" value="${h.target || 8}" />
+          <input class="input" id="h-unit" placeholder="الوحدة (كوب)" value="${esc(h.unit || '')}" style="max-width:45%" />
+        </div>
+      </div>
+      <div class="field"><label>أيام التكرار</label><div class="chips" id="h-days">${dayChips}</div></div>
+      <div class="field"><label>الصعوبة (بتحدد النقاط)</label>
+        <div class="seg" id="h-diff">
+          <button type="button" data-hdiff="1" class="${diff === 1 ? 'on' : ''}">سهل +${num(D.DIFFICULTY[1].xp)}</button>
+          <button type="button" data-hdiff="2" class="${diff === 2 ? 'on' : ''}">متوسط +${num(D.DIFFICULTY[2].xp)}</button>
+          <button type="button" data-hdiff="3" class="${diff === 3 ? 'on' : ''}">صعب +${num(D.DIFFICULTY[3].xp)}</button>
+        </div>
+      </div>
+      <div class="field"><label for="h-rem">تذكير خاص (اختياري)</label>
+        <input class="input" id="h-rem" type="time" value="${h.reminder || ''}" /></div>
+      <div class="modal-actions">
+        ${isEdit ? '<button class="btn danger" id="h-del">حذف</button>' : '<button class="btn" data-close="1">إلغاء</button>'}
+        <button class="btn primary" id="h-save">${isEdit ? 'حفظ' : 'إضافة العادة'}</button>
+      </div>
+    `, {
+      onOpen() {
+        const hidden = { icon: h.icon || '⭐', color: h.color || D.COLORS[0], type: isCount ? 'count' : 'simple', diff: diff };
+        $('#h-colors').addEventListener('click', e => {
+          const b = e.target.closest('[data-hcolor]'); if (!b) return;
+          hidden.color = b.dataset.hcolor;
+          $$('#h-colors .swatch').forEach(x => x.classList.toggle('on', x === b));
+        });
+        document.querySelector('.iconpick').addEventListener('click', e => {
+          const b = e.target.closest('[data-hicon]'); if (!b) return;
+          hidden.icon = b.dataset.hicon;
+          $$('.iconpick button').forEach(x => x.classList.toggle('on', x === b));
+        });
+        $('#h-type').addEventListener('click', e => {
+          const b = e.target.closest('[data-htype]'); if (!b) return;
+          hidden.type = b.dataset.htype;
+          $$('#h-type button').forEach(x => x.classList.toggle('on', x === b));
+          $('#h-target-wrap').style.display = hidden.type === 'count' ? '' : 'none';
+        });
+        $('#h-diff').addEventListener('click', e => {
+          const b = e.target.closest('[data-hdiff]'); if (!b) return;
+          hidden.diff = +b.dataset.hdiff;
+          $$('#h-diff button').forEach(x => x.classList.toggle('on', x === b));
+        });
+        $('#h-days').addEventListener('click', e => {
+          const b = e.target.closest('[data-hday]'); if (!b) return;
+          b.classList.toggle('on');
+        });
+        $('#h-save').addEventListener('click', () => {
+          const name = $('#h-name').value.trim();
+          if (!name) { UI.toast('اكتب اسم العادة الأول', 'error', '✏️'); $('#h-name').focus(); return; }
+          const dayOn = $$('#h-days .chip.on').map(x => +x.dataset.hday);
+          if (!dayOn.length) { UI.toast('اختار يوم واحد على الأقل', 'error', '📅'); return; }
+          const data = {
+            name, icon: hidden.icon, color: hidden.color, type: hidden.type,
+            target: hidden.type === 'count' ? S.clamp(parseInt($('#h-target').value, 10) || 1, 1, 999) : 1,
+            unit: $('#h-unit') ? $('#h-unit').value.trim().slice(0, 12) : '',
+            days: dayOn.length === 7 ? 'all' : dayOn,
+            difficulty: hidden.diff,
+            reminder: $('#h-rem').value || ''
+          };
+          if (isEdit) { S.updateHabit(habit.id, data); UI.toast('تم حفظ التعديلات', 'good'); }
+          else { S.addHabit(data); UI.toast('اتضافت العادة ✨', 'good', '🌱'); }
+          UI.close(); App.render();
+        });
+        if (isEdit) {
+          $('#h-del').addEventListener('click', () => {
+            UI.confirm('حذف العادة؟', 'هيتشال تاريخ العادة دي من كل الأيام. الأفضل تستخدم الأرشفة لو مش متأكد.', 'حذف نهائي', true, () => {
+              S.deleteHabit(habit.id); UI.toast('اتحذفت', 'error', '🗑️'); App.render();
+            });
+          });
+        }
+      }
+    });
+  };
+
+  /* ---------------- habit detail ---------------- */
+  UI.habitDetail = function (id) {
+    const h = S.habitById(id); if (!h) return;
+    UI.modal(window.R.habitBody(h) + `<div class="modal-actions">
+        <button class="btn" data-close="1">إغلاق</button>
+        <button class="btn primary" id="hd-edit">تعديل العادة</button>
+      </div>`, {
+      onOpen() {
+        const b = $('#hd-edit');
+        if (b) b.addEventListener('click', () => { UI.close(); UI.habitEditor(h); });
+        const saveBtn = $('#nt-save'), box = $('#nt-box');
+        if (saveBtn && box) {
+          saveBtn.addEventListener('click', () => {
+            const res = S.setNote(S.today(), h.id, box.value);
+            if (res.text) {
+              UI.close(); App.render(); UI.habitDetail(h.id);
+              UI.toast('اتحفظت الملاحظة', 'good', '📝');
+              (res.unlocked || []).forEach(b => UI.toast('وسام جديد: ' + b.name, 'good', b.icon));
+            }
+            else { UI.toast('اكتب حاجة الأول', '', '📝'); box.focus(); }
+          });
+        }
+        document.querySelectorAll('[data-ntdel]').forEach(x => {
+          x.addEventListener('click', () => {
+            S.setNote(x.dataset.ntdel, h.id, '');
+            UI.close(); App.render(); UI.habitDetail(h.id);
+            UI.toast('اتمسحت الملاحظة', '', '🗑️');
+          });
+        });
+      }
+    });
+  };
+
+  /* ---------------- quick menu ---------------- */
+  UI.quickMenu = function (id, dateStr) {
+    const h = S.habitById(id); if (!h) return;
+    const stt = S.statusOn(dateStr, h);
+    UI.modal(`
+      <h3>${h.icon} ${esc(h.name)}</h3>
+      <p class="msub">${esc((!h.days || h.days === 'all') ? 'كل يوم' : h.days.map(d => S.DAY_NAMES[d]).join('، '))} · ${(D.DIFFICULTY[h.difficulty] || D.DIFFICULTY[1]).label}</p>
+      <div class="sec-list">
+        <button class="sec-item" data-qdetail="1"><span class="si">📊</span><span class="st"><b>تفاصيل العادة</b><span>سلاسلك، نسبتك، وأقوى أيامك</span></span><span class="arrow">›</span></button>
+        <button class="sec-item" data-qedit="1"><span class="si">✏️</span><span class="st"><b>تعديل العادة</b><span>الاسم، الأيام، التذكير، الصعوبة</span></span><span class="arrow">›</span></button>
+        <button class="sec-item" data-qskip="1"><span class="si">⏭️</span><span class="st"><b>${stt === 'skipped' ? 'إلغاء التخطي' : 'تخطي اليوم بعذر'}</b><span>السلسلة مش هتتكسر، بس مفيش نقاط</span></span><span class="arrow">›</span></button>
+        <button class="sec-item" data-qshield="1"><span class="si">🛡️</span><span class="st"><b>حماية اليوم بدرع</b><span>عندك ${num(S.state.shields)} درع · كل درع بيحمي يوم فايت</span></span><span class="arrow">›</span></button>
+        <button class="sec-item" data-qarch="1"><span class="si">📦</span><span class="st"><b>أرشفة العادة</b><span>تختفي من يومك، وتاريخها يفضل محفوظ</span></span><span class="arrow">›</span></button>
+      </div>
+      <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>
+    `, {
+      onOpen() {
+        const qd = $('[data-qdetail]');
+        if (qd) qd.addEventListener('click', () => { UI.close(); UI.habitDetail(id); });
+        $('[data-qedit]').addEventListener('click', () => { UI.close(); UI.habitEditor(h); });
+        $('[data-qskip]').addEventListener('click', () => { S.skip(dateStr, id); UI.close(); UI.toast(stt === 'skipped' ? 'اتلغى التخطي' : 'اتخطى اليوم بعذر', '', '⏭️'); App.render(); });
+        $('[data-qshield]').addEventListener('click', () => {
+          if (S.useShield(dateStr, id)) { UI.close(); UI.toast('اليوم ده محمي بالدرع 🛡️', 'good'); App.render(); }
+          else UI.toast('مفيش دروع كفاية. تقدر تشتري درع من صفحة الإحصائيات.', 'error', '🛡️');
+        });
+        $('[data-qarch]').addEventListener('click', () => {
+          S.archiveHabit(id, true); UI.close(); UI.toast('اتأرشفت', '', '📦'); App.render();
+        });
+      }
+    });
+  };
+
+  /* ---------------- badge detail ---------------- */
+  UI.badgeDetail = function (id) {
+    const b = D.BADGES.find(x => x.id === id); if (!b) return;
+    const st = S.state, s = S.computeStats();
+    const on = !!st.badges[b.id];
+    const val = Math.min(s[b.metric] || 0, b.goal);
+    UI.modal(`
+      <div style="text-align:center;padding:8px 0 4px">
+        <div style="font-size:52px;filter:${on ? 'none' : 'grayscale(1) opacity(.4)'}">${b.icon}</div>
+        <h3 style="margin-top:6px">${esc(b.name)}</h3>
+        <p class="msub" style="margin-bottom:10px">${esc(b.desc)}</p>
+        <div class="mini-bar" style="max-width:220px;margin:0 auto"><i style="width:${on ? 100 : Math.round((val / b.goal) * 100)}%"></i></div>
+        <div class="card-sub" style="margin-top:8px">${on ? 'مفتوح في ' + num(st.badges[b.id]) : num(val) + ' من ' + num(b.goal)}</div>
+      </div>
+      <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>
+    `);
+  };
+
+  /* ---------------- share helpers ---------------- */
+  function shareOrCopy(text, title) {
+    if (navigator.share) {
+      navigator.share({ title: title || 'عاداتي', text }).catch(() => {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => UI.toast('اتنسخ ✅', 'good', '📋')).catch(() => UI.toast('مش قادر أنسخ، اختار النص يدوي', 'error'));
+    }
+  }
+  UI.shareModal = function (title, text, link) {
+    UI.modal(`
+      <h3>${esc(title)}</h3>
+      <p class="msub">ابعت اللينك ده لصاحبك. أول ما يفتحه، التطبيق بيعرض التحدي ويقدر يقبله.</p>
+      <div class="field"><label>اللينك</label>
+        <input class="input" id="sh-link" readonly value="${esc(link)}" /></div>
+      <div class="btn-row">
+        <button class="btn primary" id="sh-wa" style="flex:1">واتساب</button>
+        <button class="btn" id="sh-copy" style="flex:1">نسخ</button>
+      </div>
+      <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>
+    `, {
+      onOpen() {
+        $('#sh-wa').addEventListener('click', () => window.open(window.Chal.waLink(text + '\n' + link), '_blank'));
+        $('#sh-copy').addEventListener('click', () => {
+          const inp = $('#sh-link'); inp.select();
+          if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => UI.toast('اتنسخ ✅', 'good', '📋')).catch(() => {});
+          else { try { document.execCommand('copy'); UI.toast('اتنسخ ✅', 'good', '📋'); } catch (e) {} }
+        });
+      }
+    });
+  };
+
+  /* ---------------- export / import ---------------- */
+  UI.exportFile = function () {
+    const data = S.exportJSON();
+    const blob = new Blob([data], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'aadati-backup-' + S.today() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    UI.toast('اتعملت النسخة الاحتياطية', 'good', '💾');
+  };
+
+  UI.importFile = function () {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'application/json,.json';
+    inp.addEventListener('change', () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      const fr = new FileReader();
+      fr.onload = () => {
+        try {
+          S.importJSON(String(fr.result));
+          UI.toast('تم استرجاع البيانات ✅', 'good', '📥');
+          App.render();
+        } catch (e) { UI.toast('الملف مش صالح', 'error', '⚠️'); }
+      };
+      fr.readAsText(f);
+    });
+    inp.click();
+  };
+
+  /* ---------------- demo data ---------------- */
+  UI.seedDemo = function () {
+    S.reset();
+    const names = [
+      { name: 'شرب 8 أكواب ماء', icon: '💧', color: '#4fc3f7', type: 'count', target: 8, unit: 'كوب', difficulty: 1 },
+      { name: 'قراءة 10 صفحات', icon: '📖', color: '#63a9ff', difficulty: 2 },
+      { name: 'رياضة 20 دقيقة', icon: '🏃', color: '#ff8a65', difficulty: 2 },
+      { name: 'أذكار الصباح', icon: '📿', color: '#a98bff', difficulty: 1 },
+      { name: 'نوم قبل 12', icon: '🌙', color: '#7986cb', difficulty: 2 }
+    ];
+    names.forEach(n => S.addHabit(n));
+    const st = S.state;
+    const back = S.dkey(S.addDays(new Date(), -25));
+    st.habits.forEach(h => { h.createdAt = back; });
+    st.profile.name = st.profile.name || 'محمد';
+    st.profile.onboarded = true;
+    // 24 days of history with a realistic pattern
+    for (let i = 24; i >= 0; i--) {
+      const d = S.dkey(S.addDays(new Date(), -i));
+      const luck = Math.random();
+      const rate = i > 18 ? 0.45 : i > 10 ? 0.7 : 0.85;
+      st.habits.forEach(h => {
+        if (!S.scheduledOn(h, d)) return;
+        if (Math.random() < rate) {
+          if (!st.log[d]) st.log[d] = {};
+          st.log[d][h.id] = h.target || 1;
+        }
+      });
+      if (st.log[d] && luck > .6) {
+        st.log[d].__demo = 1; delete st.log[d].__demo;
+      }
+    }
+    // make the last three days perfect so the demo shows a full streak
+    for (let i = 0; i < 3; i++) {
+      const d = S.dkey(S.addDays(new Date(), -i));
+      if (!st.log[d]) st.log[d] = {};
+      st.habits.forEach(h => { if (S.scheduledOn(h, d)) st.log[d][h.id] = h.target || 1; });
+      st.bonuses[d] = true;
+    }
+    // xp/coins roughly matching
+    let done = 0;
+    Object.keys(st.log).forEach(k => Object.keys(st.log[k]).forEach(id => {
+      const h = S.habitById(id); if (h && st.log[k][id] >= (h.target || 1)) done++;
+    }));
+    st.xp = done * 18; st.coins = done * 5; st.coinsEarned = st.coins; st.shields = 1;
+    st.bestStreak = 12;
+    S.checkBadges();
+    S.save();
+    UI.toast('اتحمّلت بيانات تجريبية', 'good', '🧪');
+    App.go('#/today');
+    App.render();
+  };
+
+  /* ---------------- challenge actions ---------------- */
+  let pendingDays = 7;
+  UI.challengeById = function (id) {
+    return (S.state.challenges.created || []).find(c => c.id === id) ||
+      (S.state.challenges.joined || []).find(c => c.id === id);
+  };
+  UI.shareChallenge = function (id) {
+    const c = UI.challengeById(id); if (!c) return;
+    const payload = window.Chal.challengePayload(c);
+    const link = window.Chal.link(payload);
+    const text = `تحدّي «${c.habit}» لمدة ${c.days} يوم من ${S.state.profile.name || 'صديقك'} 💪\nافتح اللينك وسجّل كل يوم:`;
+    UI.shareModal('ابعت التحدي', text, link);
+  };
+  UI.sendResult = function (id) {
+    const j = (S.state.challenges.joined || []).find(x => x.id === id);
+    if (!j) { UI.toast('التحدي مش موجود', 'error'); return; }
+    const h = S.state.habits.find(x => x.id === j.habitId);
+    if (!h) { UI.toast('العادة المرتبطة اتشالت', 'error'); return; }
+    let done = 0;
+    for (let i = 0; i < 400; i++) {
+      const k = S.dkey(S.addDays(S.parseKey(j.start), i));
+      if (k > S.today()) break;
+      const stt = S.statusOn(k, h);
+      if (stt === 'done' || stt === 'shielded') done++;
+    }
+    const score = done * 10;
+    const payload = window.Chal.resultPayload({ id: j.id, from: S.state.profile.name || 'صديق', habit: j.habit, score, done, days: j.days });
+    const link = window.Chal.link(payload);
+    const text = `نتيجتي في تحدي «${j.habit}»: ${done} من ${j.days} يوم (${score} نقطة) 🥊\nافتح اللينك عندك عشان تتسجل في لوحة المتصدرين:`;
+    UI.shareModal('ابعت نتيجتك', text, link);
+  };
+  UI.recordResult = function (p) {
+    const st = S.state;
+    if (!st.challenges.board[p.id]) st.challenges.board[p.id] = [];
+    const rows = st.challenges.board[p.id];
+    const existing = rows.find(r => r.name === p.from && r.at === p.at);
+    if (!existing) rows.push({ name: p.from, score: p.score, done: p.done, days: p.days, at: p.at, me: false });
+    // make sure the challenge itself exists so the board can render
+    const known = (st.challenges.created || []).find(c => c.id === p.id);
+    if (!known) {
+      st.challenges.created.push({ id: p.id, habit: p.habit, icon: '🤝', days: p.days, start: S.today(), imported: true, createdAt: Date.now() });
+    }
+    S.save();
+  };
+
+  /* ---------------- accept challenge ---------------- */
+  UI.acceptChallenge = function (p) {
+    const st = S.state;
+    if ((st.challenges.joined || []).some(j => j.id === p.id)) { App.go('#/today'); return; }
+    const h = S.addHabit({
+      name: p.habit, icon: p.icon || '🥊', color: '#a98bff',
+      difficulty: 2, days: 'all', type: 'simple'
+    });
+    st.challenges.joined.push({ id: p.id, habitId: h.id, from: p.from, habit: p.habit, icon: p.icon || '🥊', days: p.days, start: p.start, joinedAt: Date.now() });
+    st.profile.onboarded = true;
+    S.checkBadges();
+    S.save();
+    UI.toast('قبلت التحدي 💪 سجّل النهارده', 'good', '🥊');
+    UI.confetti();
+    App.go('#/today');
+    App.render();
+  };
+
+  /* ---------------- welcome ---------------- */
+  let pickedTpl = [];
+  UI.finishWelcome = function (skip) {
+    const st = S.state;
+    const nameEl = $('#w-name');
+    st.profile.name = (nameEl ? nameEl.value.trim().slice(0, 30) : '') || st.profile.name;
+    const t = $('#w-time');
+    if (t && t.value) st.profile.reminderTime = t.value;
+    if (!skip) {
+      pickedTpl.forEach(i => {
+        const tp = D.TEMPLATES[i];
+        S.addHabit({ name: tp.name, icon: tp.icon, color: tp.color, type: tp.type, target: tp.target, unit: tp.unit, difficulty: tp.difficulty });
+      });
+    }
+    st.profile.onboarded = true;
+    S.save();
+    UI.toast('أهلًا بيك 🌱', 'good', '🎉');
+    App.go('#/today');
+    App.render();
+    if (S.state.profile.reminders && 'Notification' in window && Notification.permission === 'default') {
+      setTimeout(() => App.askNotify(), 700);
+    }
+  };
+
+  /* ---------------- global events ---------------- */
+  document.addEventListener('click', function (e) {
+    const t = e.target;
+    const closest = sel => t.closest(sel);
+
+    if (closest('[data-close]')) { UI.close(); return; }
+
+    const nav = closest('[data-nav]');
+    if (nav) { App.go(nav.dataset.nav); return; }
+
+    const check = closest('[data-check]');
+    if (check) {
+      const id = check.dataset.check, date = check.dataset.date;
+      const res = S.toggle(date, id);
+      if (res.type === 'done' || res.type === 'partial') {
+        UI.sound('done'); UI.haptic(18);
+        if (res.type === 'partial') UI.toast(`${num(res.count)} / ${num(res.target)} — كمّل`, '', '💧');
+      } else if (res.type === 'undone') { UI.sound('tap'); }
+      if (res.perfect) {
+        UI.confetti(true); UI.sound('badge');
+        UI.toast('يوم كامل! كل العادات اتعملت 🎉', 'gold', '☀️');
+      }
+      if (res.leveled) { UI.toast(`وصلت للمستوى ${num(res.level)} — ${res.level.title}`, 'gold', '⭐'); UI.confetti(true); }
+      if (res.badges && res.badges.length) {
+        res.badges.forEach((b, i) => setTimeout(() => { UI.toast(`وسم جديد: ${b.name}`, 'gold', b.icon); UI.sound('badge'); }, 220 * (i + 1)));
+      }
+      App.render();
+      return;
+    }
+
+    const day = closest('[data-day]');
+    if (day) { App.opts.date = day.dataset.day; App.render(); return; }
+
+    const menu = closest('[data-menu]');
+    if (menu) { UI.quickMenu(menu.dataset.menu, App.opts.date || S.today()); return; }
+
+    const detail = closest('[data-detail]');
+    if (detail) { UI.habitDetail(detail.dataset.detail); return; }
+
+    const edit = closest('[data-edit]');
+    if (edit) { UI.habitEditor(S.habitById(edit.dataset.edit)); return; }
+
+    const mv = closest('[data-move]');
+    if (mv) { S.reorder(mv.dataset.move, +mv.dataset.dir); App.render(); return; }
+
+    const tpl = closest('[data-tpl]');
+    if (tpl) {
+      const tp = D.TEMPLATES[+tpl.dataset.tpl];
+      S.addHabit({ name: tp.name, icon: tp.icon, color: tp.color, type: tp.type, target: tp.target, unit: tp.unit, difficulty: tp.difficulty });
+      UI.toast(`اتضافت: ${tp.name}`, 'good', tp.icon);
+      UI.haptic(); App.render();
+      return;
+    }
+
+    const wtpl = closest('[data-wtpl]');
+    if (wtpl) {
+      const i = +wtpl.dataset.wtpl;
+      const idx = pickedTpl.indexOf(i);
+      if (idx === -1) pickedTpl.push(i); else pickedTpl.splice(idx, 1);
+      wtpl.classList.toggle('on');
+      return;
+    }
+
+    const badge = closest('[data-badge]');
+    if (badge) { UI.badgeDetail(badge.dataset.badge); return; }
+
+    const bf = closest('[data-bfilter]');
+    if (bf) { App.filter = bf.dataset.bfilter; App.render(); return; }
+
+    const daysBtn = closest('[data-days]');
+    if (daysBtn) {
+      pendingDays = +daysBtn.dataset.days;
+      $$('#ch-days .chip').forEach(c => c.classList.toggle('on', c === daysBtn));
+      return;
+    }
+
+    const shareChal = closest('[data-share-chal]');
+    if (shareChal) { UI.shareChallenge(shareChal.dataset.shareChal); return; }
+
+    const copyChal = closest('[data-copy-chal]');
+    if (copyChal) {
+      const c = UI.challengeById(copyChal.dataset.copyChal);
+      if (!c) return;
+      const link = window.Chal.link(window.Chal.challengePayload(c));
+      if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => UI.toast('اتنسخ اللينك ✅', 'good', '🔗')).catch(() => UI.toast('مش قادر أنسخ', 'error'));
+      return;
+    }
+
+    const sendRes = closest('[data-send-result]');
+    if (sendRes) { UI.sendResult(sendRes.dataset.sendResult); return; }
+
+    const accept = closest('[data-accept-chal]');
+    if (accept && App.pendingChallenge) { UI.acceptChallenge(App.pendingChallenge); return; }
+
+    const unarch = closest('[data-unarchive]');
+    if (unarch) { S.archiveHabit(unarch.dataset.unarchive, false); UI.toast('رجعت العادة', 'good'); App.render(); return; }
+
+    const themeBtn = closest('[data-set-theme]');
+    if (themeBtn) {
+      S.state.profile.theme = themeBtn.dataset.setTheme; S.save(); App.applyTheme(); App.render(); return;
+    }
+
+    const toggle = closest('[data-toggle]');
+    if (toggle) {
+      const key = toggle.dataset.toggle;
+      if (key === 'digits') {
+        S.state.profile.digits = S.state.profile.digits === 'arabic' ? 'western' : 'arabic';
+      } else {
+        S.state.profile[key] = !S.state.profile[key];
+      }
+      S.save();
+      if (key === 'reminders' && S.state.profile.reminders) App.askNotify();
+      App.render();
+      return;
+    }
+
+    const act = closest('[data-act]');
+    if (!act) return;
+    const a = act.dataset.act;
+    if (a === 'add-habit') UI.habitEditor(null);
+    else if (a === 'buy-shield') {
+      if (S.buyShield()) { UI.toast('اتشترى درع حماية 🛡️', 'good'); UI.sound('badge'); }
+      else UI.toast(`محتاج ${num(D.SHIELD_COST)} عملة. عندك ${num(S.state.coins)}.`, 'error', '🪙');
+      App.render();
+    } else if (a === 'test-notify') {
+      App.testNotify();
+    } else if (a === 'share-card') {
+      try {
+        const canvas = window.ShareCard.draw();
+        const url = canvas.toDataURL('image/png');
+        UI.modal(`<h3>بطاقة مشاركة</h3>
+          <p class="msub">صورة جاهزة للمشاركة على واتساب أو في الستوري.</p>
+          <img src="${url}" alt="بطاقة عاداتي" style="width:100%;max-height:58vh;object-fit:contain;border-radius:18px;border:1px solid var(--line);background:var(--card)" />
+          <div class="btn-row" style="margin-top:14px">
+            <button class="btn primary" id="sc-share" style="flex:1">📤 مشاركة</button>
+            <button class="btn" id="sc-dl" style="flex:1">⬇️ تحميل</button>
+          </div>
+          <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>`, {
+          onOpen() {
+            const dl = document.getElementById('sc-dl');
+            const doDownload = () => {
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'aadati-' + S.today() + '.png';
+              document.body.appendChild(a); a.click(); a.remove();
+              UI.toast('اتحمّلت الصورة', 'good', '🖼️');
+            };
+            dl.addEventListener('click', doDownload);
+            document.getElementById('sc-share').addEventListener('click', async () => {
+              try {
+                const blob = await window.ShareCard.toBlob(canvas);
+                const file = new File([blob], 'aadati.png', { type: 'image/png' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                  await navigator.share({ files: [file], text: 'تقدّمي في تطبيق عاداتي' });
+                } else doDownload();
+              } catch (e) { doDownload(); }
+            });
+          }
+        });
+      } catch (e) {
+        UI.toast('تعذّر إنشاء البطاقة', 'error', '🖼️');
+      }
+    } else if (a === 'share-progress') {
+      const s = S.computeStats();
+      shareOrCopy(`أنا في المستوى ${s.level} في تطبيق عاداتي 🔥\n${s.totalDone} عادة مكتملة · أطول سلسلة ${s.bestStreak} يوم · ${s.perfectDays} يوم مثالي.\nجرّبه: ${window.Chal.base()}`, 'تقدّمي في عاداتي');
+    } else if (a === 'install') {
+      if (window.__installPrompt) {
+        window.__installPrompt.prompt();
+        window.__installPrompt.userChoice.then(() => { window.__installPrompt = null; });
+      } else {
+        UI.modal(`<h3>تثبيت التطبيق</h3>
+          <p class="msub">التطبيق بيشتغل من المتصفح، وتقدر تثبّته على الشاشة الرئيسية كتطبيق مستقل.</p>
+          <div class="sec-list">
+            <div class="sec-item"><span class="si">🤖</span><span class="st"><b>أندرويد (كروم)</b><span>دوس على النقط الثلاثة فوق ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</span></span></div>
+            <div class="sec-item"><span class="si">🍎</span><span class="st"><b>آيفون (سفاري)</b><span>دوس على زر المشاركة ← «إضافة إلى الشاشة الرئيسية».</span></span></div>
+            <div class="sec-item"><span class="si">💻</span><span class="st"><b>كمبيوتر</b><span>فيه أيقونة تثبيت في شريط العنوان.</span></span></div>
+          </div>
+          <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
+      }
+    } else if (a === 'export') UI.exportFile();
+    else if (a === 'import') UI.importFile();
+    else if (a === 'demo') UI.confirm('بيانات تجريبية', 'هيتم مسح البيانات الحالية وتحميل 25 يوم تجريبي. متأكد؟', 'حمّل التجربة', true, UI.seedDemo);
+    else if (a === 'reset') UI.confirm('مسح كل البيانات', 'هيتشال كل سجلّك وعاداتك وأوسمتك نهائيًا. الأفضل تصدّر نسخة احتياطية الأول.', 'امسح كل حاجة', true, () => {
+      S.reset(); App.go('#/welcome'); App.render();
+    });
+    else if (a === 'create-challenge') {
+      const nameEl = $('#ch-name');
+      const habit = (nameEl && nameEl.value.trim()) || 'عادة يومية';
+      const st = S.state;
+      const own = st.habits.find(h => h.name === habit);
+      const id = 'c' + Date.now().toString(36);
+      const c = {
+        id, habit, icon: own ? own.icon : '🤝', days: pendingDays,
+        start: S.today(), createdAt: Date.now()
+      };
+      st.challenges.created.push(c);
+      st.challenges.board[id] = st.challenges.board[id] || [];
+      S.checkBadges();
+      S.save();
+      UI.shareChallenge(id);
+      App.render();
+    } else if (a === 'finish-welcome') UI.finishWelcome(false);
+    else if (a === 'skip-welcome') UI.finishWelcome(true);
+  });
+
+  document.addEventListener('change', function (e) {
+    const t = e.target;
+    if (t.id === 'set-name') { S.state.profile.name = t.value.trim().slice(0, 30); S.save(); App.render(); }
+    if (t.id === 'set-reminder') { S.state.profile.reminderTime = t.value || '20:00'; S.save(); UI.toast('اتحفظ وقت التذكير', 'good', '⏰'); }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') UI.close();
+  });
+
+  window.addEventListener('resize', function () {
+    const cv = $('#fx'); if (cv) { cv.width = 0; cv.height = 0; }
+  });
+
+  window.UI = UI;
+})();
+/* ============================================================
+   عاداتي — التشغيل، التنقل، التنبيهات، التحديثات
+   ============================================================ */
+(function () {
+  const S = window.Store;
+  const R = window.R;
+  const UI = window.UI;
+
+  const App = {
+    route: 'today',
+    opts: {},
+    filter: 'all',
+    pendingChallenge: null,
+    lastDay: S.today(),
+
+    go(hash) {
+      if (location.hash === hash) { this.render(); return; }
+      location.hash = hash;
+    },
+
+    applyTheme() {
+      const t = S.state.profile.theme || 'dark';
+      let theme = t;
+      if (t === 'auto') {
+        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', theme);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#f2f5f1' : '#0a1216');
+    },
+
+    render() {
+      const st = S.state;
+      if (!st.profile.onboarded && this.route !== 'join' && this.route !== 'welcome') {
+        this.route = 'welcome';
+      }
+      const bar = document.getElementById('topbar');
+      const view = document.getElementById('view');
+      const tabs = document.getElementById('tabs');
+      const showChrome = this.route !== 'welcome' && this.route !== 'join';
+
+      bar.style.display = showChrome ? '' : 'none';
+      tabs.style.display = showChrome ? '' : 'none';
+      if (showChrome) {
+        bar.innerHTML = R.topbar();
+        const activeTab = ['badges'].indexOf(this.route) !== -1 ? 'stats' : this.route;
+        tabs.innerHTML = R.tabs(activeTab);
+      }
+
+      let html = '';
+      switch (this.route) {
+        case 'welcome': html = R.welcome(); break;
+        case 'habits': html = R.habits(); break;
+        case 'stats': html = R.stats(); break;
+        case 'badges': html = R.badges(this.filter); break;
+        case 'challenge': html = R.challenge(); break;
+        case 'settings': html = R.settings(); break;
+        case 'join': html = R.join(this.pendingChallenge, this.joinError); break;
+        default: html = R.today(this.opts);
+      }
+      view.innerHTML = html;
+      view.classList.remove('view');
+      void view.offsetWidth;
+      view.classList.add('view');
+      this.lastDay = S.today();
+      // keep the current day selected when re-rendering today's view
+      if (this.route === 'today' && this.opts.date && this.opts.date > S.today()) this.opts.date = S.today();
+    },
+
+    parseHash() {
+      const raw = (location.hash || '#/today').replace(/^#\/?/, '');
+      const [path, query] = raw.split('?');
+      const route = (path || 'today').split('/')[0] || 'today';
+      const params = new URLSearchParams(query || '');
+      this.route = ['today', 'habits', 'stats', 'badges', 'challenge', 'settings', 'welcome', 'join'].indexOf(route) !== -1 ? route : 'today';
+      if (this.route === 'join') {
+        const d = params.get('d');
+        const payload = d ? window.Chal.decode(d) : null;
+        if (!payload) { this.pendingChallenge = null; this.joinError = 'اللينك ناقص أو اتغيّر. اطلب من صاحبك يبعته تاني.'; }
+        else if (payload.t === 'r') {
+          UI.recordResult(payload);
+          UI.toast(`وصلت نتيجة ${payload.from}: ${payload.done} من ${payload.days} يوم`, 'gold', '📨');
+          this.route = 'challenge';
+          location.replace('#/challenge');
+        } else if (payload.t === 'c') {
+          this.pendingChallenge = payload;
+          this.joinError = null;
+        } else {
+          this.pendingChallenge = null;
+          this.joinError = 'نوع اللينك غير معروف.';
+        }
+      }
+    },
+
+    askNotify() {
+      if (!('Notification' in window)) {
+        UI.toast('المتصفح ده مش بيدعم التنبيهات. هنستخدم تنبيهات جوه التطبيق.', '', '🔔');
+        return;
+      }
+      if (Notification.permission === 'granted') { UI.toast('التنبيهات مفعّلة ✅', 'good', '🔔'); return; }
+      if (Notification.permission === 'denied') { UI.toast('التنبيهات مرفوضة من إعدادات المتصفح. فعّلها من إعدادات الموقع.', 'error', '🔔'); return; }
+      Notification.requestPermission().then(p => {
+        if (p === 'granted') UI.toast('تمام، هنبعتلك تذكير في وقته', 'good', '🔔');
+      });
+    },
+
+    testNotify() {
+      const fire = () => {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            const n = new Notification('عاداتي — تجربة', { body: 'كده شكل التذكير. هيوصلك في نفس الوقت كل يوم.', icon: './icons/icon-192.png', tag: 'aadati-test' });
+            n.onclick = () => { window.focus(); n.close(); };
+            UI.toast('اتبعت تنبيه تجريبي', 'good', '🔔');
+            return;
+          } catch (e) { /* fall through */ }
+        }
+        UI.toast('التنبيهات مش متاحة هنا. هنبهّتك جوه التطبيق بدل كده.', '', '🔔');
+      };
+      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(fire);
+      else fire();
+    }
+  };
+
+  /* ---------------- reminders ---------------- */
+  let lastNotifiedRender = 0;
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function notify(title, body) {
+    if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
+      try {
+        const n = new Notification(title, { body, icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'aadati' });
+        n.onclick = () => { window.focus(); n.close(); };
+        return;
+      } catch (e) { /* fall through */ }
+    }
+    UI.toast(title + ' — ' + body, '', '🔔');
+  }
+
+  function checkReminders(force) {
+    const st = S.state, p = st.profile;
+    if (!p.reminders) return;
+    const now = new Date();
+    const hhmm = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    const key = S.today();
+    st.notified[key] = st.notified[key] || {};
+    const seen = st.notified[key];
+    let changed = false;
+
+    if (p.reminderTime && hhmm >= p.reminderTime && !seen.__daily) {
+      const pending = st.habits.filter(h => !h.archivedAt && S.scheduledOn(h, key) && S.statusOn(key, h) !== 'done' && S.statusOn(key, h) !== 'skipped' && S.statusOn(key, h) !== 'shielded');
+      if (pending.length) {
+        notify('عاداتي — تذكير', `فاضل ${pending.length} عادة النهارده: ${pending.slice(0, 2).map(h => h.name).join('، ')}`);
+      }
+      seen.__daily = 1; changed = true;
+    }
+
+    st.habits.forEach(h => {
+      if (!h.reminder || h.archivedAt) return;
+      const k = 'h:' + h.id;
+      if (seen[k]) return;
+      if (hhmm < h.reminder) return;
+      if (!S.scheduledOn(h, key)) return;
+      const stt = S.statusOn(key, h);
+      if (stt === 'done' || stt === 'skipped' || stt === 'shielded') return;
+      // only remind within 3 hours of the set time, not all day
+      const [rh, rm] = h.reminder.split(':').map(Number);
+      const mins = (now.getHours() * 60 + now.getMinutes()) - (rh * 60 + rm);
+      if (mins > 180) { seen[k] = 1; changed = true; return; }
+      notify('وقت ' + h.name, 'دقيقة واحدة وتخلصها. ابدأ دلوقتي 💪');
+      seen[k] = 1; changed = true;
+    });
+
+    // prune old notification records
+    const keys = Object.keys(st.notified).sort();
+    while (keys.length > 10) { delete st.notified[keys.shift()]; changed = true; }
+    if (changed) S.save();
+  }
+
+  /* ---------------- boot ---------------- */
+  function boot() {
+    const bo = document.getElementById('boot');
+    if (bo) { bo.style.display = 'none'; bo.remove(); }
+    S.load();
+    App.applyTheme();
+
+    // first-run shield repair
+    const used = S.autoShield();
+    if (used.length) {
+      setTimeout(() => UI.toast(`درع الحماية حمى سلسلة: ${used[0]} 🛡️`, 'gold'), 900);
+    }
+
+    window.addEventListener('hashchange', () => { App.parseHash(); App.render(); });
+    App.parseHash();
+    App.render();
+
+    // topbar shadow on scroll
+    window.addEventListener('scroll', () => {
+      const bar = document.getElementById('topbar');
+      if (bar) bar.classList.toggle('scrolled', window.scrollY > 6);
+    }, { passive: true });
+
+    // reminders
+    checkReminders();
+    setInterval(checkReminders, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (S.today() !== App.lastDay) App.render();
+        checkReminders();
+      }
+    });
+
+    // install prompt
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      window.__installPrompt = e;
+      if (App.route === 'settings') App.render();
+    });
+    window.addEventListener('appinstalled', () => {
+      window.__installPrompt = null;
+      UI.toast('اتثبّت التطبيق 🎉', 'good', '📲');
+    });
+
+    // service worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then(reg => {
+          reg.addEventListener('updatefound', () => {
+            const sw = reg.installing;
+            if (!sw) return;
+            sw.addEventListener('statechange', () => {
+              if (sw.state === 'installed' && navigator.serviceWorker.controller) {
+                UI.toast('فيه نسخة جديدة. اقفل التطبيق وافتحه للتحديث.', '', '🔄');
+              }
+            });
+          });
+        }).catch(() => {});
+      });
+    }
+
+    // keyboard shortcuts for desktop testing/use
+    document.addEventListener('keydown', e => {
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.key === '1') App.go('#/today');
+      if (e.key === '2') App.go('#/habits');
+      if (e.key === '3') App.go('#/stats');
+      if (e.key === '4') App.go('#/challenge');
+      if (e.key === '5') App.go('#/settings');
+    });
+  }
+
+  window.App = App;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

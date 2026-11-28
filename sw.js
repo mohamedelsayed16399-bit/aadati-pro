@@ -1,16 +1,10 @@
 /* عاداتي — service worker: يعمل أوفلاين ويحدّث نفسه */
-const CACHE = 'aadati-v1.3.0';
+const CACHE = 'aadati-v1.4.0';
 const ASSETS = [
   './',
   './index.html',
   './css/styles.css',
-  './js/data.js',
-  './js/store.js',
-  './js/challenge.js',
-  './js/sharecard.js',
-  './js/render.js',
-  './js/actions.js',
-  './js/app.js',
+  './js/bundle.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

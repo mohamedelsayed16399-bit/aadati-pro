@@ -178,6 +178,8 @@
 
   /* ---------------- boot ---------------- */
   function boot() {
+    const bo = document.getElementById('boot');
+    if (bo) { bo.style.display = 'none'; bo.remove(); }
     S.load();
     App.applyTheme();
 

@@ -15,8 +15,19 @@
 <link rel="icon" type="image/png" href="./icons/icon-192.png" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <link rel="stylesheet" href="./css/styles.css" />
+<link rel="preload" href="./js/bundle.js" as="script" />
+<style>
+  /* shell only — يرسم فورًا قبل ما التطبيق يشتغل */
+  html,body{margin:0;background:#0b1418;color:#e8f1ef}
+  #boot{position:fixed;inset:0;display:grid;place-items:center;background:#0b1418;z-index:5}
+  #boot .ring{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:#2ee6a8;animation:bootspin .8s linear infinite}
+  #boot .txt{margin-top:12px;font:600 13px/1.4 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#8fa8a3;text-align:center}
+  @keyframes bootspin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){#boot .ring{animation:none}}
+</style>
 </head>
 <body>
+<div id="boot" aria-hidden="true"><div style="text-align:center"><div class="ring" style="margin:0 auto"></div><div class="txt">بنجهّز عاداتك…</div></div></div>
 <div id="app">
   <header id="topbar" class="topbar"></header>
   <main id="view" class="view" tabindex="-1"></main>
@@ -26,12 +37,6 @@
 <div id="modal-root" class="modal-root" hidden></div>
 <canvas id="fx" class="fx" aria-hidden="true"></canvas>
 <noscript><p style="padding:24px;font-family:sans-serif">هذا التطبيق يحتاج تشغيل JavaScript في المتصفح.</p></noscript>
-<script src="./js/data.js"></script>
-<script src="./js/store.js"></script>
-<script src="./js/challenge.js"></script>
-<script src="./js/sharecard.js"></script>
-<script src="./js/render.js"></script>
-<script src="./js/actions.js"></script>
-<script src="./js/app.js"></script>
+<script src="./js/bundle.js"></script>
 </body>
 </html>
