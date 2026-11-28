@@ -446,7 +446,8 @@
       </section>
 
       <div class="btn-row" style="margin-top:18px">
-        <button class="btn block" data-act="share-progress">📤 شارك تقدّمك</button>
+        <button class="btn primary" style="flex:1" data-act="share-card">📸 بطاقة مشاركة</button>
+        <button class="btn" data-act="share-progress">📤 شارك نص</button>
       </div>
       <div class="footnote">كل الأرقام محسوبة على جهازك من سجلّك، مفيش سيرفر.</div>
     `;
