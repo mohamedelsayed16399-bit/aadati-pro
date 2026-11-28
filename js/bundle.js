@@ -565,6 +565,28 @@ window.DATA = (function () {
     save();
   }
 
+  function csvCell(v) {
+    const t = String(v == null ? '' : v);
+    return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+
+  function exportCSV() {
+    const rows = [['التاريخ', 'العادة', 'الحالة', 'العدد', 'الهدف', 'الوحدة', 'ملاحظة']];
+    const dates = Object.keys(state.log || {}).sort();
+    dates.forEach(k => {
+      const row = state.log[k] || {};
+      Object.keys(row).forEach(hid => {
+        const h = habitById(hid);
+        if (!h) return;
+        const v = row[hid];
+        const target = h.target || 1;
+        const stt = v === -1 ? 'بعذر' : v === -2 ? 'محمي بدرع' : v >= target ? 'مكتمل' : 'جزئي';
+        rows.push([k, h.name, stt, v > 0 ? v : '', target, h.unit || '', noteOn(k, hid)]);
+      });
+    });
+    return '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  }
+
   function exportJSON() {
     return JSON.stringify({ app: 'aadati', v: 1, exportedAt: new Date().toISOString(), state }, null, 2);
   }
@@ -628,7 +650,7 @@ window.DATA = (function () {
     toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
-    exportJSON, importJSON, reset
+    exportJSON, exportCSV, importJSON, reset
   };
 })();
 /* ============================================================
@@ -1754,6 +1776,9 @@ window.DATA = (function () {
           <button class="sec-item" data-act="export">
             <span class="si">💾</span><span class="st"><b>تصدير نسخة احتياطية</b><span>ملف JSON فيه كل بياناتك</span></span><span class="arrow">›</span>
           </button>
+          <button class="sec-item" data-act="export-csv">
+            <span class="si">📄</span><span class="st"><b>تصدير CSV</b><span>سجل كل عادة يوم بيوم — يفتح في إكسل وشيتس</span></span><span class="arrow">›</span>
+          </button>
           <button class="sec-item" data-act="import">
             <span class="si">📥</span><span class="st"><b>استيراد نسخة</b><span>استرجع بياناتك من ملف</span></span><span class="arrow">›</span>
           </button>
@@ -2210,6 +2235,17 @@ window.DATA = (function () {
     UI.toast('اتعملت النسخة الاحتياطية', 'good', '💾');
   };
 
+  UI.exportCSVFile = function () {
+    const csv = S.exportCSV();
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'aadati-history-' + S.today() + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    UI.toast('اتصدّر ملف CSV', 'good', '📄');
+  };
+
   UI.importFile = function () {
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'application/json,.json';
@@ -2516,6 +2552,7 @@ window.DATA = (function () {
           <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
       }
     } else if (a === 'export') UI.exportFile();
+    else if (a === 'export-csv') UI.exportCSVFile();
     else if (a === 'import') UI.importFile();
     else if (a === 'demo') UI.confirm('بيانات تجريبية', 'هيتم مسح البيانات الحالية وتحميل 25 يوم تجريبي. متأكد؟', 'حمّل التجربة', true, UI.seedDemo);
     else if (a === 'reset') UI.confirm('مسح كل البيانات', 'هيتشال كل سجلّك وعاداتك وأوسمتك نهائيًا. الأفضل تصدّر نسخة احتياطية الأول.', 'امسح كل حاجة', true, () => {

@@ -390,6 +390,17 @@
     UI.toast('اتعملت النسخة الاحتياطية', 'good', '💾');
   };
 
+  UI.exportCSVFile = function () {
+    const csv = S.exportCSV();
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'aadati-history-' + S.today() + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    UI.toast('اتصدّر ملف CSV', 'good', '📄');
+  };
+
   UI.importFile = function () {
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'application/json,.json';
@@ -696,6 +707,7 @@
           <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
       }
     } else if (a === 'export') UI.exportFile();
+    else if (a === 'export-csv') UI.exportCSVFile();
     else if (a === 'import') UI.importFile();
     else if (a === 'demo') UI.confirm('بيانات تجريبية', 'هيتم مسح البيانات الحالية وتحميل 25 يوم تجريبي. متأكد؟', 'حمّل التجربة', true, UI.seedDemo);
     else if (a === 'reset') UI.confirm('مسح كل البيانات', 'هيتشال كل سجلّك وعاداتك وأوسمتك نهائيًا. الأفضل تصدّر نسخة احتياطية الأول.', 'امسح كل حاجة', true, () => {

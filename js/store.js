@@ -460,6 +460,28 @@
     save();
   }
 
+  function csvCell(v) {
+    const t = String(v == null ? '' : v);
+    return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+
+  function exportCSV() {
+    const rows = [['التاريخ', 'العادة', 'الحالة', 'العدد', 'الهدف', 'الوحدة', 'ملاحظة']];
+    const dates = Object.keys(state.log || {}).sort();
+    dates.forEach(k => {
+      const row = state.log[k] || {};
+      Object.keys(row).forEach(hid => {
+        const h = habitById(hid);
+        if (!h) return;
+        const v = row[hid];
+        const target = h.target || 1;
+        const stt = v === -1 ? 'بعذر' : v === -2 ? 'محمي بدرع' : v >= target ? 'مكتمل' : 'جزئي';
+        rows.push([k, h.name, stt, v > 0 ? v : '', target, h.unit || '', noteOn(k, hid)]);
+      });
+    });
+    return '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  }
+
   function exportJSON() {
     return JSON.stringify({ app: 'aadati', v: 1, exportedAt: new Date().toISOString(), state }, null, 2);
   }
@@ -523,6 +545,6 @@
     toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
-    exportJSON, importJSON, reset
+    exportJSON, exportCSV, importJSON, reset
   };
 })();
