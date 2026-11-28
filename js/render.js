@@ -223,7 +223,7 @@
         <div class="habit-ico" style="background:${h.color}22;border-color:${h.color}44">${h.icon}</div>
         <div class="habit-main" data-detail="${h.id}" role="button" tabindex="0" aria-label="تفاصيل ${esc(h.name)}">
           <div class="habit-name"><span class="nm">${esc(h.name)}</span></div>
-          <div class="habit-meta"><span>${esc(bits.join(' · '))}</span>${s ? `<span class="flame">🔥 ${num(s)}</span>` : ''}</div>
+          <div class="habit-meta"><span>${esc(bits.join(' · '))}</span>${S.noteOn(S.today(), h.id) ? '<span class="flame" style="color:var(--brand)" title="عندك ملاحظة النهارده">📝</span>' : ''}${s ? `<span class="flame">🔥 ${num(s)}</span>` : ''}</div>
         </div>
         <div class="habit-actions">
           <button class="icon-btn" data-move="${h.id}" data-dir="-1" aria-label="لأعلى" ${i === 0 ? 'disabled' : ''}>↑</button>
@@ -266,6 +266,7 @@
   /* ---------------- habit detail ---------------- */
   R.habitBody = function (h) {
     const s = S.habitStats(h);
+    const notes = S.notesFor(h.id, 10);
     const cells = s.series.map(x => {
       let cls = '';
       if (!x.sch) cls = 'off';
@@ -300,6 +301,12 @@
       <div class="card pad-sm" style="margin-top:10px">
         <div class="card-sub" style="margin-bottom:8px">أيام الأسبوع الأقوى</div>
         ${wdBars}
+      </div>
+      <div class="card pad-sm" style="margin-top:10px">
+        <div class="card-sub" style="margin-bottom:8px">📝 ملاحظاتي ${notes.length ? '· ' + num(S.notesCount(h.id)) : ''}</div>
+        <textarea id="nt-box" class="input" maxlength="500" placeholder="إيه اللي ساعدك النهارده؟ أو إيه اللي عطّلك؟">${esc(S.noteOn(S.today(), h.id))}</textarea>
+        <button class="btn primary block" id="nt-save" style="margin-top:8px">حفظ ملاحظة اليوم</button>
+        ${notes.length ? `<div class="nt-list">${notes.map(n => `<div class="nt-row"><div class="nt-d">${num(fmtDate(n.date))}</div><div class="nt-t">${esc(n.text)}</div><button class="nt-x" data-ntdel="${n.date}" aria-label="حذف الملاحظة">✕</button></div>`).join('')}</div>` : '<p class="msub" style="margin:10px 0 0">لسه مفيش ملاحظات. اكتب أول واحدة فوق.</p>'}
       </div>`;
   };
 

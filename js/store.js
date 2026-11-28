@@ -29,6 +29,7 @@
       xp: 0, coins: 0, shields: 0, coinsEarned: 0,
       bestStreak: 0, bestStreakDate: '',
       badges: {},
+      notes: {},
       bonuses: {},
       counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0 },
       challenges: { created: [], joined: [], board: {} },
@@ -434,6 +435,7 @@
   function deleteHabit(id) {
     state.habits = state.habits.filter(h => h.id !== id);
     Object.keys(state.log).forEach(d => { if (state.log[d][id] !== undefined) delete state.log[d][id]; });
+    Object.keys(state.notes || {}).forEach(d => { if (state.notes[d][id] !== undefined) delete state.notes[d][id]; });
     save();
   }
 
@@ -468,6 +470,39 @@
     return state;
   }
 
+  /* ---------------- notes ---------------- */
+  function noteOn(dateStr, habitId) {
+    const r = state.notes && state.notes[dateStr];
+    return r && r[habitId] ? r[habitId] : '';
+  }
+
+  function setNote(dateStr, habitId, text) {
+    text = String(text == null ? '' : text).trim().slice(0, 500);
+    if (!state.notes) state.notes = {};
+    if (!state.notes[dateStr]) state.notes[dateStr] = {};
+    if (!text) delete state.notes[dateStr][habitId];
+    else state.notes[dateStr][habitId] = text;
+    if (!Object.keys(state.notes[dateStr]).length) delete state.notes[dateStr];
+    save();
+    return text;
+  }
+
+  function notesFor(habitId, limit) {
+    const out = [];
+    const all = state.notes || {};
+    Object.keys(all).sort().reverse().forEach(k => {
+      const t = all[k][habitId];
+      if (t) out.push({ date: k, text: t });
+    });
+    return out.slice(0, limit || 20);
+  }
+
+  function notesCount(habitId) {
+    let n = 0; const all = state.notes || {};
+    Object.keys(all).forEach(k => { if (all[k][habitId]) n++; });
+    return n;
+  }
+
   function reset() {
     state = blank();
     save();
@@ -483,6 +518,7 @@
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
     toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
+    noteOn, setNote, notesFor, notesCount,
     exportJSON, importJSON, reset
   };
 })();

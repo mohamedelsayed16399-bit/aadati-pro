@@ -447,3 +447,11 @@ textarea.input{min-height:76px;resize:vertical}
   #app{border-inline:1px solid var(--line)}
   .view{padding-inline:20px}
 }
+
+/* ---------- habit notes ---------- */
+.nt-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.nt-row{display:flex;align-items:flex-start;gap:10px;background:var(--card-2);border:1px solid var(--line);border-radius:13px;padding:9px 11px}
+.nt-d{font-size:11px;font-weight:800;color:var(--brand);white-space:nowrap;padding-top:2px;min-width:52px}
+.nt-t{flex:1;font-size:13px;line-height:1.5;color:var(--text-2);white-space:pre-wrap;word-break:break-word}
+.nt-x{background:none;border:0;color:var(--muted);font-size:13px;padding:0 2px;cursor:pointer;line-height:1}
+.nt-x:hover{color:#ff6b6b}

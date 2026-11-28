@@ -234,6 +234,21 @@
       onOpen() {
         const b = $('#hd-edit');
         if (b) b.addEventListener('click', () => { UI.close(); UI.habitEditor(h); });
+        const saveBtn = $('#nt-save'), box = $('#nt-box');
+        if (saveBtn && box) {
+          saveBtn.addEventListener('click', () => {
+            const t = S.setNote(S.today(), h.id, box.value);
+            if (t) { UI.close(); App.render(); UI.habitDetail(h.id); UI.toast('اتحفظت الملاحظة', 'good', '📝'); }
+            else { UI.toast('اكتب حاجة الأول', '', '📝'); box.focus(); }
+          });
+        }
+        document.querySelectorAll('[data-ntdel]').forEach(x => {
+          x.addEventListener('click', () => {
+            S.setNote(x.dataset.ntdel, h.id, '');
+            UI.close(); App.render(); UI.habitDetail(h.id);
+            UI.toast('اتمسحت الملاحظة', '', '🗑️');
+          });
+        });
       }
     });
   };
