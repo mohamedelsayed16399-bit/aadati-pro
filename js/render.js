@@ -723,6 +723,9 @@
           <button class="sec-item" data-act="export-csv">
             <span class="si">📄</span><span class="st"><b>تصدير CSV</b><span>سجل كل عادة يوم بيوم — يفتح في إكسل وشيتس</span></span><span class="arrow">›</span>
           </button>
+          <button class="sec-item" data-act="import-csv">
+            <span class="si">📊</span><span class="st"><b>استيراد CSV</b><span>يرجّع سجلك من ملف إكسل/شيتس</span></span><span class="arrow">›</span>
+          </button>
           <button class="sec-item" data-act="import">
             <span class="si">📥</span><span class="st"><b>استيراد نسخة</b><span>استرجع بياناتك من ملف</span></span><span class="arrow">›</span>
           </button>

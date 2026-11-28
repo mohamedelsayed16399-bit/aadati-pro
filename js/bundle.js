@@ -606,6 +606,81 @@ window.DATA = (function () {
     return state;
   }
 
+  /* ---------------- CSV import ---------------- */
+  function parseCSV(text) {
+    const src = String(text).replace(/^\ufeff/, '');
+    const rows = [];
+    let row = [], cell = '', inQ = false;
+    for (let i = 0; i < src.length; i++) {
+      const c = src[i];
+      if (inQ) {
+        if (c === '"') {
+          if (src[i + 1] === '"') { cell += '"'; i++; }
+          else inQ = false;
+        } else cell += c;
+      } else if (c === '"') inQ = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else if (c === '\r') { /* skip */ }
+      else cell += c;
+    }
+    if (cell.length || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(x => String(x).trim() !== ''));
+  }
+
+  function importCSV(text) {
+    const rows = parseCSV(text);
+    if (!rows.length) throw new Error('الملف فاضي');
+    const head = rows[0].map(h => String(h).trim());
+    const idx = {
+      date: head.findIndex(h => h === 'التاريخ' || /^date$/i.test(h)),
+      habit: head.findIndex(h => h === 'العادة' || /^habit$/i.test(h)),
+      status: head.findIndex(h => h === 'الحالة' || /^status$/i.test(h)),
+      count: head.findIndex(h => h === 'العدد' || /^count$/i.test(h)),
+      note: head.findIndex(h => h === 'ملاحظة' || /^note$/i.test(h))
+    };
+    if (idx.date < 0 || idx.habit < 0) throw new Error('الأعمدة مش متطابقة — لازم يكون فيه عمود التاريخ وعمود العادة');
+
+    const byName = {};
+    state.habits.forEach(h => { byName[h.name.trim()] = h; });
+
+    let added = 0, skipped = 0;
+    const unknown = {};
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const dk = String(r[idx.date] || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) { skipped++; continue; }
+      const name = String(r[idx.habit] || '').trim();
+      const h = byName[name];
+      if (!h) { unknown[name] = (unknown[name] || 0) + 1; skipped++; continue; }
+      const status = idx.status >= 0 ? String(r[idx.status] || '').trim() : '';
+      const cntRaw = idx.count >= 0 ? String(r[idx.count] || '').trim() : '';
+      const cnt = parseInt(cntRaw, 10);
+      const target = h.target || 1;
+      let val;
+      if (status === 'بعذر') val = -1;
+      else if (status === 'محمي بدرع') val = -2;
+      else if (!isNaN(cnt) && cnt > 0) val = Math.min(cnt, 999);
+      else if (status === 'مكتمل') val = target;
+      else if (status === 'جزئي') val = Math.max(1, Math.min(target - 1, 1));
+      else { skipped++; continue; }
+      if (!state.log[dk]) state.log[dk] = {};
+      state.log[dk][h.id] = val;
+      added++;
+      if (idx.note >= 0) {
+        const nt = String(r[idx.note] || '').trim().slice(0, 500);
+        if (nt) {
+          if (!state.notes) state.notes = {};
+          if (!state.notes[dk]) state.notes[dk] = {};
+          state.notes[dk][h.id] = nt;
+        }
+      }
+    }
+    const unlocked = checkBadges();
+    save();
+    return { added, skipped, unknown: Object.keys(unknown), unlocked };
+  }
+
   /* ---------------- notes ---------------- */
   function noteOn(dateStr, habitId) {
     const r = state.notes && state.notes[dateStr];
@@ -656,7 +731,7 @@ window.DATA = (function () {
     toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
-    exportJSON, exportCSV, importJSON, reset
+    exportJSON, exportCSV, importJSON, importCSV, reset
   };
 })();
 /* ============================================================
@@ -1807,6 +1882,9 @@ window.DATA = (function () {
           <button class="sec-item" data-act="export-csv">
             <span class="si">📄</span><span class="st"><b>تصدير CSV</b><span>سجل كل عادة يوم بيوم — يفتح في إكسل وشيتس</span></span><span class="arrow">›</span>
           </button>
+          <button class="sec-item" data-act="import-csv">
+            <span class="si">📊</span><span class="st"><b>استيراد CSV</b><span>يرجّع سجلك من ملف إكسل/شيتس</span></span><span class="arrow">›</span>
+          </button>
           <button class="sec-item" data-act="import">
             <span class="si">📥</span><span class="st"><b>استيراد نسخة</b><span>استرجع بياناتك من ملف</span></span><span class="arrow">›</span>
           </button>
@@ -2274,6 +2352,34 @@ window.DATA = (function () {
     UI.toast('اتصدّر ملف CSV', 'good', '📄');
   };
 
+  UI.importCSVFile = function () {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.csv,text/csv';
+    inp.style.display = 'none';
+    document.body.appendChild(inp);
+    inp.addEventListener('change', () => {
+      const f = inp.files && inp.files[0];
+      inp.remove();
+      if (!f) return;
+      const fr = new FileReader();
+      fr.onload = () => {
+        try {
+          const res = S.importCSV(String(fr.result));
+          App.render();
+          UI.modal(`<h3>تم استيراد السجل</h3>
+            <p class="msub">اتضاف ${num(res.added)} صف لسجلك${res.skipped ? ' · اتجاهل ' + num(res.skipped) + ' صف' : ''}.</p>
+            ${res.unknown.length ? `<p class="msub">عادات مش موجودة في التطبيق (اتجاهلت): ${res.unknown.slice(0, 5).map(esc).join('، ')}</p>` : ''}
+            <p class="msub">الملف بيضيف السجل بس — النقاط والمستوى مش بيتحسبوا من جديد.</p>
+            <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
+        } catch (e) {
+          UI.toast(e.message || 'الملف مش صالح', 'error', '⚠️');
+        }
+      };
+      fr.readAsText(f);
+    });
+    inp.click();
+  };
+
   UI.importFile = function () {
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'application/json,.json';
@@ -2581,6 +2687,7 @@ window.DATA = (function () {
       }
     } else if (a === 'export') UI.exportFile();
     else if (a === 'export-csv') UI.exportCSVFile();
+    else if (a === 'import-csv') UI.importCSVFile();
     else if (a === 'import') UI.importFile();
     else if (a === 'demo') UI.confirm('بيانات تجريبية', 'هيتم مسح البيانات الحالية وتحميل 25 يوم تجريبي. متأكد؟', 'حمّل التجربة', true, UI.seedDemo);
     else if (a === 'reset') UI.confirm('مسح كل البيانات', 'هيتشال كل سجلّك وعاداتك وأوسمتك نهائيًا. الأفضل تصدّر نسخة احتياطية الأول.', 'امسح كل حاجة', true, () => {

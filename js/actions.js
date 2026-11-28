@@ -401,6 +401,34 @@
     UI.toast('اتصدّر ملف CSV', 'good', '📄');
   };
 
+  UI.importCSVFile = function () {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.csv,text/csv';
+    inp.style.display = 'none';
+    document.body.appendChild(inp);
+    inp.addEventListener('change', () => {
+      const f = inp.files && inp.files[0];
+      inp.remove();
+      if (!f) return;
+      const fr = new FileReader();
+      fr.onload = () => {
+        try {
+          const res = S.importCSV(String(fr.result));
+          App.render();
+          UI.modal(`<h3>تم استيراد السجل</h3>
+            <p class="msub">اتضاف ${num(res.added)} صف لسجلك${res.skipped ? ' · اتجاهل ' + num(res.skipped) + ' صف' : ''}.</p>
+            ${res.unknown.length ? `<p class="msub">عادات مش موجودة في التطبيق (اتجاهلت): ${res.unknown.slice(0, 5).map(esc).join('، ')}</p>` : ''}
+            <p class="msub">الملف بيضيف السجل بس — النقاط والمستوى مش بيتحسبوا من جديد.</p>
+            <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
+        } catch (e) {
+          UI.toast(e.message || 'الملف مش صالح', 'error', '⚠️');
+        }
+      };
+      fr.readAsText(f);
+    });
+    inp.click();
+  };
+
   UI.importFile = function () {
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'application/json,.json';
@@ -708,6 +736,7 @@
       }
     } else if (a === 'export') UI.exportFile();
     else if (a === 'export-csv') UI.exportCSVFile();
+    else if (a === 'import-csv') UI.importCSVFile();
     else if (a === 'import') UI.importFile();
     else if (a === 'demo') UI.confirm('بيانات تجريبية', 'هيتم مسح البيانات الحالية وتحميل 25 يوم تجريبي. متأكد؟', 'حمّل التجربة', true, UI.seedDemo);
     else if (a === 'reset') UI.confirm('مسح كل البيانات', 'هيتشال كل سجلّك وعاداتك وأوسمتك نهائيًا. الأفضل تصدّر نسخة احتياطية الأول.', 'امسح كل حاجة', true, () => {
