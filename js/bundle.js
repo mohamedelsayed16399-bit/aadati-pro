@@ -137,6 +137,7 @@ window.DATA = (function () {
       notes: {},
       bonuses: {},
       counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0 },
+      times: {},
       challenges: { created: [], joined: [], board: {} },
       notified: {},
       lastDone: '',
@@ -288,10 +289,12 @@ window.DATA = (function () {
       const top = Math.max.apply(null, rows.map(r => r.score || 0));
       if (mine[0].score >= top && rows.length > 1) won++;
     });
+    const times = state.times || {};
+    const timeTotal = ['morning', 'noon', 'evening', 'night'].reduce((a, k) => a + (times[k] || 0), 0);
     let notesTotal = 0;
     Object.keys(state.notes || {}).forEach(d => { notesTotal += Object.keys(state.notes[d]).length; });
     return {
-      notesTotal,
+      notesTotal, times, timeTotal,
       totalDone, activeDays: Object.keys(activeSet).length, bestStreak: best,
       perfectDays, level: li.level, xp: state.xp, coins: state.coins,
       coinsEarned: state.coinsEarned, habitCount: state.habits.filter(h => !h.archivedAt).length,
@@ -374,6 +377,9 @@ window.DATA = (function () {
       if (next >= target) {
         addXp(diff.xp); addCoins(diff.coins);
         const hour = new Date().getHours();
+        if (!state.times) state.times = {};
+        const bucket = hour < 11 ? 'morning' : hour < 16 ? 'noon' : hour < 21 ? 'evening' : 'night';
+        state.times[bucket] = (state.times[bucket] || 0) + 1;
         if (hour < 7) state.counters.early++;
         if (hour >= 23) state.counters.night++;
         const last = state.lastDone;
@@ -1478,6 +1484,28 @@ window.DATA = (function () {
           <div class="btn-row" style="margin-top:12px">
             <button class="btn sm" data-act="share-week">📸 صورة آخر ٧ أيام</button>
           </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="card">
+          <div class="section-head" style="margin-bottom:6px"><h2>إمتى بتخلّص عاداتك؟</h2><span class="hint">${num(s.timeTotal)} إتمام</span></div>
+          ${(() => {
+            const buckets = [
+              { k: 'morning', l: 'صباح' },
+              { k: 'noon', l: 'ظهر' },
+              { k: 'evening', l: 'مساء' },
+              { k: 'night', l: 'ليل' }
+            ];
+            if (!s.timeTotal) return '<p class="msub" style="margin:4px 0 0">لسه مفيش بيانات كفاية. كل ما تخلّص عادة بنسجّل وقتها، وبعد شوية هتعرف أفضل وقت ليك.</p>';
+            const best = buckets.slice().sort((a, b) => (s.times[b.k] || 0) - (s.times[a.k] || 0))[0];
+            const bars = buckets.map(b => {
+              const v = s.times[b.k] || 0;
+              const p = s.timeTotal ? v / s.timeTotal : 0;
+              return `<div class="wd"><span class="wd-l">${b.l}</span><span class="wd-b"><i style="width:${Math.round(p * 100)}%"></i></span><span class="wd-n">${num(Math.round(p * 100))}%</span></div>`;
+            }).join('');
+            return bars + `<div class="card-sub" style="margin-top:8px">أغلب إنجازك بيحصل في وقت ال${best.l} — جرّب تحطّ العادات الصعبة في الوقت ده.</div>`;
+          })()}
         </div>
       </section>
 

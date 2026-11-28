@@ -32,6 +32,7 @@
       notes: {},
       bonuses: {},
       counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0 },
+      times: {},
       challenges: { created: [], joined: [], board: {} },
       notified: {},
       lastDone: '',
@@ -183,10 +184,12 @@
       const top = Math.max.apply(null, rows.map(r => r.score || 0));
       if (mine[0].score >= top && rows.length > 1) won++;
     });
+    const times = state.times || {};
+    const timeTotal = ['morning', 'noon', 'evening', 'night'].reduce((a, k) => a + (times[k] || 0), 0);
     let notesTotal = 0;
     Object.keys(state.notes || {}).forEach(d => { notesTotal += Object.keys(state.notes[d]).length; });
     return {
-      notesTotal,
+      notesTotal, times, timeTotal,
       totalDone, activeDays: Object.keys(activeSet).length, bestStreak: best,
       perfectDays, level: li.level, xp: state.xp, coins: state.coins,
       coinsEarned: state.coinsEarned, habitCount: state.habits.filter(h => !h.archivedAt).length,
@@ -269,6 +272,9 @@
       if (next >= target) {
         addXp(diff.xp); addCoins(diff.coins);
         const hour = new Date().getHours();
+        if (!state.times) state.times = {};
+        const bucket = hour < 11 ? 'morning' : hour < 16 ? 'noon' : hour < 21 ? 'evening' : 'night';
+        state.times[bucket] = (state.times[bucket] || 0) + 1;
         if (hour < 7) state.counters.early++;
         if (hour >= 23) state.counters.night++;
         const last = state.lastDone;

@@ -404,6 +404,28 @@
       </section>
 
       <section class="section">
+        <div class="card">
+          <div class="section-head" style="margin-bottom:6px"><h2>إمتى بتخلّص عاداتك؟</h2><span class="hint">${num(s.timeTotal)} إتمام</span></div>
+          ${(() => {
+            const buckets = [
+              { k: 'morning', l: 'صباح' },
+              { k: 'noon', l: 'ظهر' },
+              { k: 'evening', l: 'مساء' },
+              { k: 'night', l: 'ليل' }
+            ];
+            if (!s.timeTotal) return '<p class="msub" style="margin:4px 0 0">لسه مفيش بيانات كفاية. كل ما تخلّص عادة بنسجّل وقتها، وبعد شوية هتعرف أفضل وقت ليك.</p>';
+            const best = buckets.slice().sort((a, b) => (s.times[b.k] || 0) - (s.times[a.k] || 0))[0];
+            const bars = buckets.map(b => {
+              const v = s.times[b.k] || 0;
+              const p = s.timeTotal ? v / s.timeTotal : 0;
+              return `<div class="wd"><span class="wd-l">${b.l}</span><span class="wd-b"><i style="width:${Math.round(p * 100)}%"></i></span><span class="wd-n">${num(Math.round(p * 100))}%</span></div>`;
+            }).join('');
+            return bars + `<div class="card-sub" style="margin-top:8px">أغلب إنجازك بيحصل في وقت ال${best.l} — جرّب تحطّ العادات الصعبة في الوقت ده.</div>`;
+          })()}
+        </div>
+      </section>
+
+      <section class="section">
         <div class="card" style="background:radial-gradient(120% 120% at 0% 0%, var(--brand-soft), transparent 60%),linear-gradient(160deg,var(--card-3),var(--card))">
           <div style="display:flex;align-items:center;gap:14px">
             <div class="ring-wrap" style="width:72px;height:72px">${ring(li.pct, 72, 7)}<div class="ring-txt"><b style="font-size:17px">${num(li.level)}</b></div></div>
