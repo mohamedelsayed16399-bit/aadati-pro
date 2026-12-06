@@ -266,7 +266,11 @@
       </section>` : ''}
 
       <section class="section">
-        <div class="section-head"><h2>عادات ${isToday ? 'النهارده' : 'هذا اليوم'}</h2><span class="hint">${num(habits.length)} عادة</span></div>
+        <div class="section-head"><h2>عادات ${isToday ? 'النهارده' : 'هذا اليوم'}</h2>
+          <span class="hint" style="display:flex;align-items:center;gap:8px">${num(habits.length)} عادة
+            <button class="btn sm ghost" data-act="calendar" aria-label="تقويم الشهر" style="padding:4px 9px;font-size:11.5px">📅 الشهر</button>
+          </span>
+        </div>
         ${list}
       </section>
 
