@@ -32,7 +32,11 @@ window.DATA = (function () {
     { name: 'مراجعة الميزانية', icon: '💰', color: '#ffd54f', difficulty: 2 },
     { name: 'قراءة 20 دقيقة', icon: '📚', color: '#63a9ff', difficulty: 2 },
     { name: '10 كلمات إنجليزي', icon: '🎯', color: '#ba68c8', difficulty: 2 },
-    { name: 'شاي أعشاب بدل القهوة', icon: '🍵', color: '#81c784', difficulty: 1 }
+    { name: 'شاي أعشاب بدل القهوة', icon: '🍵', color: '#81c784', difficulty: 1 },
+    { name: 'صلاة الوتر', icon: '🌙', color: '#7986cb', difficulty: 2 },
+    { name: 'مراجعة 5 آيات', icon: '📖', color: '#4db6ac', difficulty: 2 },
+    { name: 'تمرين تنفّس 5 دقايق', icon: '🧘', color: '#4fc3f7', difficulty: 1 },
+    { name: 'تنظيم المكتب قبل النوم', icon: '🧹', color: '#90a4ae', difficulty: 1 }
   ];
 
   const ICONS = ['🌅','📖','💧','🏃','📿','🌙','🧠','🤲','🍬','👟','💰','🎯','☎️','🧹','📵','✍️','🕌','💻','🥗','😴','🧘','🚭','📚','🎨','🎸','🧴','🦷','☀️','🌱','⭐','🔥','⏰'];
@@ -70,6 +74,12 @@ window.DATA = (function () {
     'الراحة جزء من الخطة، مش انسحاب منها.',
     'افتكر ليه بدأت، مش بس إنك لازم تكمّل.',
     'أصعب حاجة في العادة هي أول خمس دقايق. عدّيها وكل حاجة تبقى أسهل.',
+    'الالتزام مش إنك تبقى مثالي، الالتزام إنك ترجع بسرعة.',
+    'لو الدنيا زحمة، صغّر العادة مش توقفها.',
+    'كل يوم بتختار فيه عادتك، إنت بتصوّت لنفسك.',
+    'اللي بيبان عادي عند الناس، هو اللي اتبنى بألف يوم مش باين.',
+    'ابدأ باللي تقدر تعمله النهارده، مش باللي نفسك تعمله بكرة.',
+    'مفيش يوم ضايع طالما رجعت تاني.',
     'التقدّم الصامت لا يظهر في الصور، لكنه يظهر في النتائج.',
     'ابدأ بأقل مما تظن أنك تستطيع، وواصل أكثر مما تتوقع.',
     'من يعرف لماذا يفعل الشيء، يتحمّل كيف يفعله.',
@@ -2944,6 +2954,27 @@ window.DATA = (function () {
     });
   };
 
+  UI.streakMoment = function (days, name) {
+    UI.confetti(true); UI.sound('badge'); UI.haptic([16, 60, 16]);
+    const line = days >= 365 ? 'سنة كاملة من غير انقطاع — ده مش حظ، ده نظام.' :
+      days >= 100 ? 'مية يوم ورا بعض. اللي بيوصل هنا قليل جدًا.' :
+      days >= 30 ? 'شهر كامل من غير ما تفوّت يوم.' : 'أسبوع كامل. أول أسبوع هو أصعب أسبوع.';
+    UI.modal(`<h3>${num(days)} يوم متتالي 🔥</h3>
+      <p class="msub">سلسلة "${esc(name)}" وصلت ${num(days)} يوم. ${line} كمّل، الأيام الصغيرة بتعمل فرق كبير.</p>
+      <div class="btn-row">
+        <button class="btn primary" id="sm-share" style="flex:1">شارك سلسلتك</button>
+        <button class="btn" data-close="1" style="flex:1">تمام</button>
+      </div>`, {
+      onOpen() {
+        const b = document.getElementById('sm-share');
+        if (b) b.addEventListener('click', () => {
+          UI.close();
+          setTimeout(() => UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-streak-' + S.today() + '.png', 'سلسلة ' + num(days) + ' يوم', 'صورة ملخص آخر ٧ أيام — ابعتها لصاحبك.'), 150);
+        });
+      }
+    });
+  };
+
   UI.confirm = function (title, msg, okLabel, danger, cb) {
     UI.modal(`<h3>${esc(title)}</h3><p class="msub">${esc(msg)}</p>
       <div class="modal-actions">
@@ -3671,9 +3702,7 @@ window.DATA = (function () {
     const nav = closest('[data-nav]');
     if (nav) { App.go(nav.dataset.nav); return; }
 
-    const check = closest('[data-check]');
-    if (check) {
-      const id = check.dataset.check, date = check.dataset.date;
+    const runCheck = (date, id) => {
       const hadAnyDone = Object.keys(S.state.log || {}).some(k => Object.values(S.state.log[k] || {}).some(v => v > 0));
       const before = S.daySnapshot(date);
       const undo = () => { S.restoreSnapshot(before); App.render(); UI.toast('اترجع التغيير', '', '↩️'); };
@@ -3708,7 +3737,19 @@ window.DATA = (function () {
       } else if (res.personal && res.personal.failed) {
         UI.toast('التحدي الشخصي انتهى — ابدأ واحد جديد', '', '⏳');
       }
+      if (!res.perfect && res.type === 'done' && [7, 30, 100, 365].indexOf(res.streak) !== -1) {
+        setTimeout(() => UI.streakMoment(res.streak, res.habit.name), 700);
+      }
       App.render();
+    };
+
+    const check = closest('[data-check]');
+    if (check) { runCheck(check.dataset.date, check.dataset.check); return; }
+
+    // الضغط على كارت العادة نفسه بيعلّم عليها (أسهل من استهداف المربع الصغير)
+    const cardTap = closest('[data-habit]');
+    if (cardTap && !closest('button') && !closest('a')) {
+      runCheck(cardTap.dataset.date || App.opts.date || S.today(), cardTap.dataset.habit);
       return;
     }
 
