@@ -671,8 +671,9 @@ window.DATA = (function () {
     const last = p.lastBackup || '';
     const days = last ? diffDays(last, today()) : -1;
     const logDays = Object.keys(state.log).length;
-    const snoozed = p.backupSnooze ? diffDays(p.backupSnooze, today()) < 7 : false;
-    const due = logDays >= 5 && (days < 0 ? true : days >= 30);
+    const snoozed = p.backupSnooze ? diffDays(p.backupSnooze, today()) < 3 : false;
+    // أول نسخة بعد يومين تسجيل، وبعدها كل أسبوعين
+    const due = logDays >= 2 && (days < 0 ? true : days >= 14);
     return { last: last, days: days, never: !last, logDays: logDays, due: due, snoozed: snoozed, show: due && !snoozed };
   }
   function markBackup() {
@@ -2055,6 +2056,12 @@ window.DATA = (function () {
         </div>
       </section>` : ''}
 
+      ${isToday && !S.backupStatus().show && st.habits.length ? `<div class="card-sub" style="display:flex;align-items:center;gap:8px;justify-content:center;margin:2px 0 10px;flex-wrap:wrap">
+        <span>💾 ${(() => { const b = S.backupStatus(); return b.never ? 'مفيش نسخة احتياطية لسه' : (b.days === 0 ? 'آخر نسخة النهارده' : 'آخر نسخة قبل ' + num(b.days) + ' يوم'); })()}</span>
+        <button class="btn sm" data-act="export">حفظ نسخة</button>
+        <button class="btn sm" data-act="import">استرجاع</button>
+      </div>` : ''}
+
       <section class="section">
         <div class="section-head"><h2>عادات ${isToday ? 'النهارده' : 'هذا اليوم'}</h2>
           <span class="hint" style="display:flex;align-items:center;gap:8px">${num(habits.length)} عادة
@@ -2713,6 +2720,7 @@ window.DATA = (function () {
         <button class="btn primary block" style="margin-top:16px" data-act="finish-welcome">يلا نبدأ 🚀</button>
         <button class="btn ghost block" style="margin-top:8px" data-act="skip-welcome">ابدأ بدون عادات دلوقتي</button>
         <button class="btn block" style="margin-top:8px" data-act="try-demo">👀 جرّب التطبيق الأول ببيانات تجريبية</button>
+        <button class="btn block" style="margin-top:8px" data-act="import">📥 عندي نسخة احتياطية، استرجعها</button>
         <div class="footnote">مفيش تسجيل ولا بريد. بياناتك على جهازك بس.</div>
       </section>`;
   };
@@ -3388,6 +3396,7 @@ window.DATA = (function () {
         const snap = S.stateSnapshot();
         try {
           S.importJSON(String(fr.result));
+          if (S.state.habits.length) { S.state.profile.onboarded = true; S.save(); }
           UI.toast('تم استرجاع البيانات ✅', 'good', '📥', {
             label: 'تراجع',
             onClick: () => {
@@ -3395,6 +3404,7 @@ window.DATA = (function () {
               UI.toast('رجعت بياناتك اللي قبل الاستيراد', 'good', '↩️');
             }
           });
+          App.go('#/today');
           App.render();
         } catch (e) { UI.toast('الملف مش صالح', 'error', '⚠️'); }
       };
@@ -4035,6 +4045,8 @@ window.DATA = (function () {
     if (bo) { bo.style.display = 'none'; bo.remove(); }
     S.load();
     App.applyTheme();
+    // اطلب من المتصفح يثبّت التخزين عشان ما يتمسحش لوحده لو الجهاز ضاق
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 
     // تحدي شخصي: يقفل التحدي لو مدته خلصت
     try { S.personalSync(); } catch (e) {}
