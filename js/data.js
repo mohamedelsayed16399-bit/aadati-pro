@@ -97,12 +97,23 @@ window.DATA = (function () {
     { id: 'note1', name: 'أول ملاحظة', desc: 'كتبت أول ملاحظة على عادة', icon: '📝', tier: 'bronze', metric: 'notesTotal', goal: 1 },
     { id: 'note20', name: 'مدوّن منتظم', desc: 'كتبت 20 ملاحظة على عاداتك', icon: '🗒️', tier: 'silver', metric: 'notesTotal', goal: 20 },
     { id: 'pc1', name: 'تحدي مكتمل', desc: 'أكملت أول تحدي شخصي', icon: '🎯', tier: 'silver', metric: 'personalCompleted', goal: 1 },
-    { id: 'pc3', name: 'صيّاد التحديات', desc: 'أكملت 3 تحديات شخصية', icon: '🥇', tier: 'gold', metric: 'personalCompleted', goal: 3 }
+    { id: 'pc3', name: 'صيّاد التحديات', desc: 'أكملت 3 تحديات شخصية', icon: '🥇', tier: 'gold', metric: 'personalCompleted', goal: 3 },
+    { id: 'se1', name: 'بداية الموسم', desc: 'أول يوم نشاط في الموسم', icon: '🌦️', tier: 'bronze', metric: 'seasonDays', goal: 1 },
+    { id: 'se7', name: 'أسبوع في الموسم', desc: '7 أيام نشاط في موسم واحد', icon: '⛄', tier: 'silver', metric: 'seasonDays', goal: 7 },
+    { id: 'se30', name: 'بطل الموسم', desc: '30 يوم نشاط في موسم واحد', icon: '🏔️', tier: 'epic', metric: 'seasonDays', goal: 30 }
+  ];
+
+  // المواسم: بداية ونهاية كل موسم (شهر، يوم) — أوسمة الموسم بتتحسب عليه
+  const SEASONS = [
+    { id: 'winter', name: 'الشتا', icon: '❄️', start: [12, 21], end: [3, 20] },
+    { id: 'spring', name: 'الربيع', icon: '🌸', start: [3, 21], end: [6, 20] },
+    { id: 'summer', name: 'الصيف', icon: '☀️', start: [6, 21], end: [9, 22] },
+    { id: 'autumn', name: 'الخريف', icon: '🍂', start: [9, 23], end: [12, 20] }
   ];
 
   const SHIELD_COST = 80;
   const PERFECT_BONUS = { xp: 25, coins: 12 };
   const PERSONAL_BONUS = { xp: 60, coins: 25 };
 
-  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SHIELD_COST, PERFECT_BONUS, PERSONAL_BONUS };
+  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SEASONS, SHIELD_COST, PERFECT_BONUS, PERSONAL_BONUS };
 })();
