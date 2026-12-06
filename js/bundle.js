@@ -2107,6 +2107,7 @@ window.DATA = (function () {
       <section class="section">
         <div class="section-head"><h2>عادات ${isToday ? 'النهارده' : 'هذا اليوم'}</h2>
           <span class="hint" style="display:flex;align-items:center;gap:8px">${num(habits.length)} عادة
+            ${isToday && p.total > p.done ? `<button class="btn sm primary" data-act="check-all" aria-label="علّم على كل العادات المتبقية">✓ الكل</button>` : ''}
             <button class="btn sm ghost" data-act="calendar" aria-label="تقويم الشهر" style="padding:4px 9px;font-size:11.5px">📅 الشهر</button>
           </span>
         </div>
@@ -3870,6 +3871,26 @@ window.DATA = (function () {
           <div class="modal-actions"><button class="btn block" data-close="1">تمام</button>
             <button class="btn ghost block" data-act="install-hide">متظهرش في شاشة اليوم</button></div>`);
       }
+    } else if (a === 'check-all') {
+      const date = S.today();
+      const todo = S.state.habits.filter(h => !h.archivedAt && S.scheduledOn(h, date) && !['done', 'shielded', 'skipped'].includes(S.statusOn(date, h)));
+      if (!todo.length) { UI.toast('مفيش حاجة فاضلة النهارده 👌', 'good', '✅'); App.render(); return; }
+      UI.confirm('تعلّم على الكل؟', `هيتعلّم ${todo.length === 1 ? 'عادة واحدة' : todo.length === 2 ? 'عادتين' : num(todo.length) + (todo.length >= 3 && todo.length <= 10 ? ' عادات' : ' عادة')} متبقية النهارده. تقدر ترجع أي واحدة لوحدها بعد كده.`, 'علّم الكل', false, () => {
+        const before = S.daySnapshot(date);
+        let n = 0;
+        todo.forEach(h => {
+          const target = h.target || 1;
+          for (let i = 0; i < target; i++) {
+            const stt = S.statusOn(date, h);
+            if (stt === 'done' || stt === 'shielded' || stt === 'skipped') break;
+            S.toggle(date, h.id); n++;
+          }
+        });
+        UI.sound('done'); UI.haptic(18); App.render();
+        const p = S.dayProgress(date);
+        if (p.total > 0 && p.done >= p.total) { setTimeout(() => UI.dayCompleteMoment(), 500); }
+        else UI.toast(`اتعلّم ${num(n)} · فاضل ${num(Math.max(0, p.total - p.done))}`, 'good', '✅', { label: 'تراجع', onClick: () => { S.restoreSnapshot(before); App.render(); UI.toast('اترجع التغيير', '', '↩️'); } });
+      });
     } else if (a === 'calendar') {
       UI.calendar(0);
     } else if (a === 'backup-snooze') {
