@@ -167,6 +167,12 @@
           <button type="button" data-hdiff="3" class="${diff === 3 ? 'on' : ''}">صعب +${num(D.DIFFICULTY[3].xp)}</button>
         </div>
       </div>
+      <div class="field"><label for="h-wg">هدف أسبوعي (اختياري)</label>
+        <select class="input" id="h-wg">
+          <option value="0">من غير هدف</option>
+          ${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${S.weeklyGoalOf(h) === n ? 'selected' : ''}>${n} ${n === 1 ? 'مرة' : 'مرات'} في الأسبوع</option>`).join('')}
+        </select>
+        <p class="msub" style="margin-top:6px">بيظهر لك تقدّمك في الأسبوع. سلاسلك ونسبك ما بتتغيّرش.</p></div>
       <div class="field"><label for="h-rem">تذكير خاص (اختياري)</label>
         <input class="input" id="h-rem" type="time" value="${h.reminder || ''}" /></div>
       <div class="modal-actions">
@@ -212,6 +218,7 @@
             unit: $('#h-unit') ? $('#h-unit').value.trim().slice(0, 12) : '',
             days: dayOn.length === 7 ? 'all' : dayOn,
             difficulty: hidden.diff,
+            weeklyGoal: parseInt($('#h-wg').value, 10) || 0,
             reminder: $('#h-rem').value || ''
           };
           if (isEdit) { S.updateHabit(habit.id, data); UI.toast('تم حفظ التعديلات', 'good'); }
