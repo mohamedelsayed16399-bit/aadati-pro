@@ -2233,7 +2233,7 @@ window.DATA = (function () {
     const compareRows = `
       <div style="margin-top:12px">
         <div class="wd"><span class="wd-l" style="width:62px;white-space:nowrap">الأسبوع ده</span><span class="wd-b"><i style="width:${Math.max(2, pct(wk.pct))}%"></i></span><span class="wd-n">${num(pct(wk.pct))}%</span></div>
-        <div class="wd"><span class="wd-l" style="width:62px;white-space:nowrap">اللي فات</span><span class="wd-b"><i style="width:${Math.max(2, pct(lw.pct))}%;background:rgba(255,255,255,.28)"></i></span><span class="wd-n">${num(pct(lw.pct))}%</span></div>
+        ${hasLast ? `<div class="wd"><span class="wd-l" style="width:62px;white-space:nowrap">اللي فات</span><span class="wd-b"><i style="width:${Math.max(2, pct(lw.pct))}%;background:rgba(255,255,255,.28)"></i></span><span class="wd-n">${num(pct(lw.pct))}%</span></div>` : ''}
       </div>
       ${hasLast ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">
         ${deltaChip('نسبة الإنجاز', Math.round((wk.pct - lw.pct) * 100), '%')}
