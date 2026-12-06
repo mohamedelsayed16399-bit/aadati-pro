@@ -581,7 +581,18 @@
       </button>`;
     }).join('');
 
+    const sn = S.seasonInfo();
+    const seasonCard = `<section class="section" style="margin-top:10px">
+        <div class="card" style="background:radial-gradient(120% 120% at 100% 0%, var(--brand-soft), transparent 55%),linear-gradient(160deg,var(--card-3),var(--card))">
+          <div class="section-head" style="margin-bottom:8px"><h2>${sn.icon} موسم ${esc(sn.name)}</h2><span class="hint">باقي ${num(sn.left)} يوم</span></div>
+          <div class="card-sub">${num(sn.days)} يوم نشاط · ${num(sn.perfect)} يوم مثالي · من ${fmtDate(sn.startKey)} لـ ${fmtDate(sn.endKey)}</div>
+          <div class="mini-bar" style="margin-top:10px"><i style="width:${Math.max(2, pct(sn.pct))}%"></i></div>
+          <div class="card-sub" style="margin-top:6px">عدّى ${num(sn.elapsedPct)}% من الموسم · أوسمة الموسم بتتحسب على الأيام النشطة فيه</div>
+        </div>
+      </section>`;
+
     return `
+      ${seasonCard}
       <section class="section" style="margin-top:10px">
         <div class="card" style="text-align:center">
           <div style="font-size:30px">🏅</div>
