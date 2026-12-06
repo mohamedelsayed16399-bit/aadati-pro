@@ -22,7 +22,7 @@
       v: 1,
       profile: {
         name: '', createdAt: today(), theme: 'dark', digits: 'western', sound: true,
-        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6, lastReview: ''
+        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6, lastReview: '', lastBackup: '', backupSnooze: ''
       },
       habits: [],
       log: {},
@@ -57,20 +57,6 @@
     return out;
   }
 
-  function sanitizeHabits() {
-    const D = window.DATA || {};
-    const icons = Array.isArray(D.ICONS) ? D.ICONS : [];
-    const colors = Array.isArray(D.COLORS) ? D.COLORS : [];
-    if (!Array.isArray(state.habits)) { state.habits = []; return; }
-    state.habits = state.habits.filter(h => h && typeof h === 'object').map(h => {
-      h.name = String(h.name == null ? '' : h.name).slice(0, 200);
-      h.unit = String(h.unit == null ? '' : h.unit).slice(0, 50);
-      if (!icons.includes(h.icon)) h.icon = icons[0] || '⭐';
-      if (!colors.includes(h.color) && !/^#[0-9a-fA-F]{6}$/.test(String(h.color || ''))) h.color = colors[0] || '#1fd0a6';
-      return h;
-    });
-  }
-
   let state = blank();
   let storageOk = true;
 
@@ -82,7 +68,6 @@
       storageOk = false;
       state = blank();
     }
-    sanitizeHabits();
     return state;
   }
 
@@ -455,6 +440,26 @@
     };
   }
 
+  /* ---------------- النسخة الاحتياطية ---------------- */
+  function backupStatus() {
+    const p = state.profile;
+    const last = p.lastBackup || '';
+    const days = last ? diffDays(last, today()) : -1;
+    const logDays = Object.keys(state.log).length;
+    const snoozed = p.backupSnooze ? diffDays(p.backupSnooze, today()) < 7 : false;
+    const due = logDays >= 5 && (days < 0 ? true : days >= 30);
+    return { last: last, days: days, never: !last, logDays: logDays, due: due, snoozed: snoozed, show: due && !snoozed };
+  }
+  function markBackup() {
+    state.profile.lastBackup = today();
+    state.profile.backupSnooze = '';
+    save();
+  }
+  function snoozeBackup() {
+    state.profile.backupSnooze = today();
+    save();
+  }
+
   function addHabit(data) {
     const h = {
       id: uid(),
@@ -541,7 +546,6 @@
     const incoming = parsed && parsed.state ? parsed.state : parsed;
     if (!incoming || !Array.isArray(incoming.habits)) throw new Error('ملف غير صالح');
     state = merge(blank(), incoming);
-    sanitizeHabits();
     save();
     return state;
   }
@@ -803,6 +807,7 @@
     habitById, scheduledOn, countOn, statusOn, dayProgress, streakOf,
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
     toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
+    backupStatus, markBackup, snoozeBackup,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
     personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
