@@ -658,6 +658,19 @@
     return JSON.stringify({ app: 'aadati', v: 1, exportedAt: new Date().toISOString(), state }, null, 2);
   }
 
+  // نسخة كاملة من الحالة كلها — بتستخدم قبل أي عملية بتستبدل البيانات (استيراد، استعادة، مسح، تجربة)
+  function stateSnapshot() {
+    return JSON.parse(JSON.stringify(state));
+  }
+
+  function restoreState(snap) {
+    if (!snap || !Array.isArray(snap.habits)) return false;
+    state = merge(blank(), JSON.parse(JSON.stringify(snap)));
+    sanitizeHabits();
+    save();
+    return true;
+  }
+
   function importJSON(text) {
     const parsed = JSON.parse(text);
     const incoming = parsed && parsed.state ? parsed.state : parsed;
@@ -964,6 +977,6 @@
     addHabit, updateHabit, deleteHabit, archiveHabit, habitSnapshot, restoreHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
     seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
-    exportJSON, exportCSV, importJSON, importCSV, decodeCSVBytes, reset
+    exportJSON, exportCSV, importJSON, importCSV, decodeCSVBytes, reset, stateSnapshot, restoreState
   };
 })();
