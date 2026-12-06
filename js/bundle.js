@@ -20,7 +20,19 @@ window.DATA = (function () {
     { name: 'بدون سوشيال ميديا', icon: '📵', color: '#ff7043', difficulty: 3 },
     { name: 'كتابة يوميات', icon: '✍️', color: '#9575cd', difficulty: 1 },
     { name: 'حفظ قرآن', icon: '🕌', color: '#4db6ac', difficulty: 3 },
-    { name: 'مراجعة كود', icon: '💻', color: '#64b5f6', difficulty: 2 }
+    { name: 'مراجعة كود', icon: '💻', color: '#64b5f6', difficulty: 2 },
+    { name: 'صلاة الضحى', icon: '☀️', color: '#f5c451', difficulty: 2 },
+    { name: 'ورد القرآن', icon: '📖', color: '#4db6ac', difficulty: 2 },
+    { name: 'أذكار النوم', icon: '📿', color: '#a98bff', difficulty: 1 },
+    { name: 'قيام الليل', icon: '🌙', color: '#7986cb', difficulty: 3 },
+    { name: '5 آلاف خطوة', icon: '👟', color: '#4fc3f7', difficulty: 2, type: 'count', target: 5000, unit: 'خطوة' },
+    { name: 'إطالة 10 دقايق', icon: '🧘', color: '#81c784', difficulty: 1 },
+    { name: 'بدون تدخين', icon: '🚭', color: '#ef9a9a', difficulty: 3 },
+    { name: 'مكالمة مع الأهل', icon: '☎️', color: '#4db6ac', difficulty: 1 },
+    { name: 'مراجعة الميزانية', icon: '💰', color: '#ffd54f', difficulty: 2 },
+    { name: 'قراءة 20 دقيقة', icon: '📚', color: '#63a9ff', difficulty: 2 },
+    { name: '10 كلمات إنجليزي', icon: '🎯', color: '#ba68c8', difficulty: 2 },
+    { name: 'شاي أعشاب بدل القهوة', icon: '🍵', color: '#81c784', difficulty: 1 }
   ];
 
   const ICONS = ['🌅','📖','💧','🏃','📿','🌙','🧠','🤲','🍬','👟','💰','🎯','☎️','🧹','📵','✍️','🕌','💻','🥗','😴','🧘','🚭','📚','🎨','🎸','🧴','🦷','☀️','🌱','⭐','🔥','⏰'];
@@ -50,6 +62,14 @@ window.DATA = (function () {
     'كل يوم تكمل فيه عادتك، تصوّت لصورة الشخص الذي تريد أن تصبح عليه.',
     'الوقت سيمرّ على كل حال، فاختر أن يمرّ وأنت أقرب لهدفك.',
     'السلاسل الطويلة تُبنى من أيام عادية، لا من أيام مثالية.',
+    'اللي بتعمله كل يوم بيبقى شخصيتك، مش مجرد مهمة في قايمة.',
+    'يوم وحش مش نهاية الطريق؛ الرجوع بكرة هو اللي بيفرق.',
+    'مش محتاج تبدأ بقوة، محتاج تبدأ وتفضل.',
+    'العادة اللي بتعملها وإنت مش حابب تعملها هي اللي بتبني فيك حاجة.',
+    'خد خطوة صغيرة كل يوم، وبعد سنة هتندهش من المسافة.',
+    'الراحة جزء من الخطة، مش انسحاب منها.',
+    'افتكر ليه بدأت، مش بس إنك لازم تكمّل.',
+    'أصعب حاجة في العادة هي أول خمس دقايق. عدّيها وكل حاجة تبقى أسهل.',
     'التقدّم الصامت لا يظهر في الصور، لكنه يظهر في النتائج.',
     'ابدأ بأقل مما تظن أنك تستطيع، وواصل أكثر مما تتوقع.',
     'من يعرف لماذا يفعل الشيء، يتحمّل كيف يفعله.',
@@ -2900,6 +2920,29 @@ window.DATA = (function () {
     });
   };
 
+  UI.dayCompleteMoment = function () {
+    const s = S.computeStats();
+    UI.confetti(true); UI.sound('badge'); UI.haptic([16, 70, 16]);
+    UI.modal(`<h3>يوم كامل 🎉</h3>
+      <p class="msub">كل عادات النهارده اتعملت. ده اليوم المثالي رقم ${num(s.perfectDays)} ليك — والسلاسل بتتبني من أيام زي ده.</p>
+      <div class="btn-row">
+        <button class="btn primary" id="dc-share" style="flex:1">شارك إنجازك</button>
+        <button class="btn" id="dc-chal" style="flex:1">تحدَّ صديق</button>
+      </div>
+      <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`, {
+      onOpen() {
+        document.getElementById('dc-share').addEventListener('click', () => {
+          UI.close();
+          setTimeout(() => UI.shareImage(() => window.ShareCard.draw(), 'aadati-' + S.today() + '.png', 'يوم كامل', 'بطاقة يومك الكامل — ابعتها لصاحبك أو في الستوري.'), 150);
+        });
+        document.getElementById('dc-chal').addEventListener('click', () => {
+          UI.close(); App.go('#/challenge'); App.render();
+          UI.toast('اختار العادة وابعت اللينك لصاحبك', 'good', '🤝');
+        });
+      }
+    });
+  };
+
   UI.confirm = function (title, msg, okLabel, danger, cb) {
     UI.modal(`<h3>${esc(title)}</h3><p class="msub">${esc(msg)}</p>
       <div class="modal-actions">
@@ -2914,7 +2957,7 @@ window.DATA = (function () {
     const h = habit || {};
     const isEdit = !!habit;
     const icons = D.ICONS.map(i => `<button type="button" data-hicon="${i}" class="${(h.icon || '⭐') === i ? 'on' : ''}">${i}</button>`).join('');
-    const colors = D.COLORS.map(c => `<button type="button" class="swatch ${(h.color || D.COLORS[0]) === c ? 'on' : ''}" data-hcolor="${c}" style="background:${c}" aria-label="لون"></button>`).join('');
+    const colors = D.COLORS.map(c => `<button type="button" class="swatch ${(h.color || D.COLORS[0]) === c ? 'on' : ''}" data-hcolor="${c}" aria-label="لون"><i style="background:${c}"></i></button>`).join('');
     const dayChips = S.DAY_NAMES.map((d, i) => {
       const on = (!h.days || h.days === 'all') ? true : h.days.indexOf(i) !== -1;
       return `<button type="button" class="chip sm ${on ? 'on' : ''}" data-hday="${i}">${S.DAY_SHORT[i]}</button>`;
@@ -3651,8 +3694,8 @@ window.DATA = (function () {
         setTimeout(() => UI.firstDoneMoment(), 950);
       }
       if (res.perfect) {
-        UI.confetti(true); UI.sound('badge');
-        UI.toast('يوم كامل! كل العادات اتعملت 🎉', 'gold', '☀️');
+        if (date === S.today()) { setTimeout(() => UI.dayCompleteMoment(), 650); }
+        else { UI.confetti(true); UI.sound('badge'); UI.toast('يوم كامل! كل العادات اتعملت 🎉', 'gold', '☀️'); }
       }
       if (res.leveled) { UI.toast(`وصلت للمستوى ${num(res.level)} — ${res.level.title}`, 'gold', '⭐'); UI.confetti(true); }
       if (res.badges && res.badges.length) {
