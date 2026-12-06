@@ -107,7 +107,7 @@ ul{margin:0;padding:0;list-style:none}
 .tb-hello .h1{font-size:19px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb-hello .sub{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lvl-chip{
-  display:flex;align-items:center;gap:8px;
+  display:flex;align-items:center;gap:8px;min-height:44px;
   padding:6px 10px 6px 8px;border-radius:999px;
   background:var(--card);border:1px solid var(--line);
   box-shadow:var(--shadow-sm);
@@ -224,7 +224,7 @@ html[data-theme="light"] .stat-pill{background:var(--card-2)}
 .check:active{transform:scale(.9)}
 .habit-actions{display:flex;gap:4px}
 .icon-btn{
-  width:40px;height:40px;border-radius:10px;display:grid;place-items:center;
+  width:44px;height:44px;border-radius:10px;display:grid;place-items:center;
   color:var(--muted);font-size:15px;transition:.15s;
 }
 .icon-btn:hover{background:var(--card-3);color:var(--text)}
@@ -280,13 +280,13 @@ html[data-theme="light"] .stat-pill{background:var(--card-2)}
 textarea.input{min-height:76px;resize:vertical}
 .hintline{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.45}
 .seg{display:flex;gap:6px;background:var(--card-2);padding:4px;border-radius:13px;border:1px solid var(--line)}
-.seg button{flex:1;padding:9px 6px;border-radius:10px;font-size:12.5px;font-weight:700;color:var(--muted);transition:.15s}
+.seg button{flex:1;padding:9px 6px;border-radius:10px;font-size:12.5px;font-weight:700;color:var(--muted);transition:.15s;min-height:44px}
 .seg button.on{background:var(--brand);color:#03231c}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{
   padding:7px 12px;border-radius:999px;background:var(--card-2);border:1px solid var(--line);
   font-size:12px;font-weight:700;color:var(--text-2);transition:.15s;
-  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;
 }
 .chip.on{background:var(--brand-soft);border-color:var(--brand-ink);color:var(--brand-ink)}
 .chip.sm{padding:8px 12px;font-size:11.5px;min-height:44px}
@@ -469,7 +469,7 @@ textarea.input{min-height:76px;resize:vertical}
 
 /* أزرار سريعة في أول شاشة اليوم */
 .quick-acts{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
-.quick-acts .qa{display:inline-flex;align-items:center;gap:7px;padding:0 14px;min-height:40px;border-radius:999px;
+.quick-acts .qa{display:inline-flex;align-items:center;gap:7px;padding:0 14px;min-height:44px;border-radius:999px;
   background:var(--card-2);border:1px solid var(--line);color:var(--text-2);font-size:12.5px;font-weight:800;transition:.15s}
 .quick-acts .qa:active{transform:scale(.97)}
 .quick-acts .qa.primary{background:var(--brand-soft);border-color:var(--brand-ink);color:var(--brand-ink)}
@@ -504,4 +504,19 @@ textarea.input{min-height:76px;resize:vertical}
   .stat-pill span{font-size:9.5px}
   .datestrip{padding:10px 2px 2px}
   .daycell{width:43px;padding:6px 0}
+}
+
+/* ---------- zoom 200% / شاشات ضيقة جداً (195px) ---------- */
+@media (max-width:300px){
+  .btn{white-space:normal;max-width:100%;padding-inline:10px}
+  .btn>span{flex-wrap:wrap}
+  .btn-row .btn{flex:1 1 100%}
+  .hero-top{flex-wrap:wrap}
+  .hero-stats{flex-wrap:wrap}
+  .stat-pill{flex:1 1 40%}
+  .grid2,.grid3{grid-template-columns:1fr 1fr}
+  .badge-grid{grid-template-columns:1fr 1fr}
+  .view{padding-inline:10px}
+  .topbar{padding-inline:10px}
+  .card,.hero{padding:12px}
 }
