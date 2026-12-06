@@ -2712,6 +2712,7 @@ window.DATA = (function () {
         </div>
         <button class="btn primary block" style="margin-top:16px" data-act="finish-welcome">يلا نبدأ 🚀</button>
         <button class="btn ghost block" style="margin-top:8px" data-act="skip-welcome">ابدأ بدون عادات دلوقتي</button>
+        <button class="btn block" style="margin-top:8px" data-act="try-demo">👀 جرّب التطبيق الأول ببيانات تجريبية</button>
         <div class="footnote">مفيش تسجيل ولا بريد. بياناتك على جهازك بس.</div>
       </section>`;
   };
@@ -3769,6 +3770,14 @@ window.DATA = (function () {
     else if (a === 'import') UI.importFile();
     else if (a === 'sync-export') UI.syncExport();
     else if (a === 'sync-import') UI.syncImport();
+    else if (a === 'try-demo') {
+      const snap = S.stateSnapshot();
+      UI.seedDemo(null);
+      UI.toast('ده شكل التطبيق بعد أسبوعين من الاستخدام. معجبك؟', 'good', '👀', {
+        label: 'ابدأ من الصفر',
+        onClick: () => { S.restoreState(snap); App.go('#/welcome'); App.render(); }
+      });
+    }
     else if (a === 'demo') UI.confirm('بيانات تجريبية', 'هيتم مسح البيانات الحالية وتحميل 25 يوم تجريبي. متأكد؟', 'حمّل التجربة', true, () => {
       UI.seedDemo(S.stateSnapshot());
     });
