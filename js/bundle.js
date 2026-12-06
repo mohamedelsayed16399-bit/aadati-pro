@@ -2601,6 +2601,7 @@ window.DATA = (function () {
             <div class="txt"><b>التنبيهات</b><span>تذكير يومي بالعادات اللي لسه ما اتعملتش</span></div>
             <button class="switch ${p.reminders ? 'on' : ''}" data-toggle="reminders" aria-label="التنبيهات" aria-pressed="${p.reminders}"><i></i></button>
           </div>
+          <p class="hintline" style="margin:2px 0 10px">التنبيه بيوصل والتطبيق مفتوح أو مستخدم قريب. إشعار والتطبيق مقفول تمامًا محتاج سيرفر، والتطبيق ده مالوش سيرفر — فمتّكلش عليه كمنبّه.</p>
           <div class="switchrow">
             <div class="txt"><b>وقت التذكير</b><span>هيوصلك تنبيه بالعادات المتبقية</span></div>
             <input class="input" id="set-reminder" type="time" value="${p.reminderTime}" style="width:120px;flex:none" />
@@ -2701,6 +2702,10 @@ window.DATA = (function () {
           <div class="desc" style="margin-top:6px">تتبّع عاداتك، اكسب مستويات وأوسمة، وتحدّى أصحابك. كل ده على جهازك، بدون حساب.</div>
         </div>
       </section>
+      <section class="section" style="margin-top:0">
+        <button class="btn primary block" style="padding:15px;font-size:15.5px" data-act="quick-start">ابدأ دلوقتي — عادة واحدة وبس</button>
+        <div class="hintline" style="text-align:center;margin-top:8px">مش محتاج اسم ولا حساب. علّم على العادة النهارده وسلسلتك تبدأ.</div>
+      </section>
       <section class="section">
         <div class="card">
           <div class="field">
@@ -2717,7 +2722,7 @@ window.DATA = (function () {
             <input class="input" id="w-time" type="time" value="20:00" />
           </div>
         </div>
-        <button class="btn primary block" style="margin-top:16px" data-act="finish-welcome">يلا نبدأ 🚀</button>
+        <button class="btn block" style="margin-top:16px" data-act="finish-welcome">أو اختار عاداتك بنفسك وابدأ</button>
         <button class="btn ghost block" style="margin-top:8px" data-act="skip-welcome">ابدأ بدون عادات دلوقتي</button>
         <button class="btn block" style="margin-top:8px" data-act="try-demo">👀 جرّب التطبيق الأول ببيانات تجريبية</button>
         <button class="btn block" style="margin-top:8px" data-act="import">📥 عندي نسخة احتياطية، استرجعها</button>
@@ -3818,6 +3823,14 @@ window.DATA = (function () {
       S.save();
       UI.shareChallenge(id);
       App.render();
+    } else if (a === 'quick-start') {
+      const st = S.state;
+      S.addHabit({ name: 'شرب ماء', icon: '💧', color: '#38bdf8', type: 'simple', target: 1, days: 'all', difficulty: 1 });
+      st.profile.onboarded = true;
+      S.save();
+      App.go('#/today');
+      App.render();
+      UI.toast('دوس على الدايرة ✅ جنب العادة عشان سلسلتك تبدأ', 'good', '🔥');
     } else if (a === 'finish-welcome') UI.finishWelcome(false);
     else if (a === 'skip-welcome') UI.finishWelcome(true);
   });
