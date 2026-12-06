@@ -136,11 +136,21 @@
     UI.toast(title + ' — ' + body, '', '🔔');
   }
 
+  function inQuietHours(p, hhmm) {
+    if (!p || !p.quiet) return false;
+    const from = p.quietFrom || '23:00';
+    const to = p.quietTo || '07:00';
+    if (from === to) return false;
+    return from < to ? (hhmm >= from && hhmm < to) : (hhmm >= from || hhmm < to);
+  }
+
   function checkReminders(force) {
     const st = S.state, p = st.profile;
     if (!p.reminders) return;
     const now = new Date();
     const hhmm = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    // ساعات هادية: مفيش تنبيهات، ومنعلّمش حاجة كمقروءة عشان تشتغل بعد الفترة
+    if (!force && inQuietHours(p, hhmm)) return;
     const key = S.today();
     st.notified[key] = st.notified[key] || {};
     const seen = st.notified[key];
@@ -266,6 +276,8 @@
     });
   }
 
+  App.inQuietHours = inQuietHours;
+  App.checkReminders = checkReminders;
   window.App = App;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
