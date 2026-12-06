@@ -500,6 +500,7 @@
           <div class="btn-row" style="margin-top:12px">
             <button class="btn sm" data-act="week-review">📊 مراجعة الأسبوع اللي فات</button>
             <button class="btn sm" data-act="share-week">📸 صورة آخر ٧ أيام</button>
+            <button class="btn sm" data-act="share-month">🗓️ صورة آخر ٣٠ يوم</button>
           </div>
         </div>
       </section>
