@@ -283,6 +283,7 @@
       <section class="section">
         <div class="section-head"><h2>عادات ${isToday ? 'النهارده' : 'هذا اليوم'}</h2>
           <span class="hint" style="display:flex;align-items:center;gap:8px">${num(habits.length)} عادة
+            ${isToday && p.total > p.done ? `<button class="btn sm primary" data-act="check-all" aria-label="علّم على كل العادات المتبقية">✓ الكل</button>` : ''}
             <button class="btn sm ghost" data-act="calendar" aria-label="تقويم الشهر" style="padding:4px 9px;font-size:11.5px">📅 الشهر</button>
           </span>
         </div>
