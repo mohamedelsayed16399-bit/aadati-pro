@@ -485,7 +485,7 @@ window.DATA = (function () {
   function daySnapshot(dateStr) {
     return {
       date: dateStr,
-      xp: state.xp, coins: state.coins, coinsEarned: state.coinsEarned,
+      xp: state.xp, coins: state.coins, coinsEarned: state.coinsEarned, shields: state.shields || 0,
       row: state.log[dateStr] ? JSON.parse(JSON.stringify(state.log[dateStr])) : null,
       bonus: !!state.bonuses[dateStr],
       counters: Object.assign({}, state.counters),
@@ -500,6 +500,7 @@ window.DATA = (function () {
   function restoreSnapshot(s) {
     if (!s || !s.date) return false;
     state.xp = s.xp; state.coins = s.coins; state.coinsEarned = s.coinsEarned;
+    if (typeof s.shields === 'number') state.shields = s.shields;
     if (s.row) state.log[s.date] = JSON.parse(JSON.stringify(s.row));
     else delete state.log[s.date];
     if (s.bonus) state.bonuses[s.date] = true; else delete state.bonuses[s.date];
@@ -2791,10 +2792,22 @@ window.DATA = (function () {
         const qd = $('[data-qdetail]');
         if (qd) qd.addEventListener('click', () => { UI.close(); UI.habitDetail(id); });
         $('[data-qedit]').addEventListener('click', () => { UI.close(); UI.habitEditor(h); });
-        $('[data-qskip]').addEventListener('click', () => { S.skip(dateStr, id); UI.close(); UI.toast(stt === 'skipped' ? 'اتلغى التخطي' : 'اتخطى اليوم بعذر', '', '⏭️'); App.render(); });
+        $('[data-qskip]').addEventListener('click', () => {
+          const before = S.daySnapshot(dateStr);
+          const undo = () => { S.restoreSnapshot(before); App.render(); UI.toast('اترجع التغيير', '', '↩️'); };
+          S.skip(dateStr, id);
+          UI.close();
+          UI.toast(stt === 'skipped' ? 'اتلغى التخطي' : 'اتخطى اليوم بعذر', '', '⏭️', { label: 'تراجع', onClick: undo });
+          App.render();
+        });
         $('[data-qshield]').addEventListener('click', () => {
-          if (S.useShield(dateStr, id)) { UI.close(); UI.toast('اليوم ده محمي بالدرع 🛡️', 'good'); App.render(); }
-          else UI.toast('مفيش دروع كفاية. تقدر تشتري درع من صفحة الإحصائيات.', 'error', '🛡️');
+          const before = S.daySnapshot(dateStr);
+          const undo = () => { S.restoreSnapshot(before); App.render(); UI.toast('اترجع التغيير ورجع الدرع', '', '↩️'); };
+          if (S.useShield(dateStr, id)) {
+            UI.close();
+            UI.toast('اليوم ده محمي بالدرع', 'good', '🛡️', { label: 'تراجع', onClick: undo });
+            App.render();
+          } else UI.toast('مفيش دروع كفاية. تقدر تشتري درع من صفحة الإحصائيات.', 'error', '🛡️');
         });
         $('[data-qarch]').addEventListener('click', () => {
           S.archiveHabit(id, true); UI.close(); UI.toast('اتأرشفت', '', '📦'); App.render();
