@@ -95,13 +95,16 @@ window.DATA = (function () {
     { id: 'active', name: 'ثلاثون يوم نشاط', desc: '30 يومًا فيه إنجاز واحد على الأقل', icon: '📅', tier: 'gold', metric: 'activeDays', goal: 30 },
     { id: 'perfectweek', name: 'أسبوع ذهبي', desc: 'كل أيام الأسبوع مثالية', icon: '🏵️', tier: 'epic', metric: 'perfectWeeks', goal: 1 },
     { id: 'note1', name: 'أول ملاحظة', desc: 'كتبت أول ملاحظة على عادة', icon: '📝', tier: 'bronze', metric: 'notesTotal', goal: 1 },
-    { id: 'note20', name: 'مدوّن منتظم', desc: 'كتبت 20 ملاحظة على عاداتك', icon: '🗒️', tier: 'silver', metric: 'notesTotal', goal: 20 }
+    { id: 'note20', name: 'مدوّن منتظم', desc: 'كتبت 20 ملاحظة على عاداتك', icon: '🗒️', tier: 'silver', metric: 'notesTotal', goal: 20 },
+    { id: 'pc1', name: 'تحدي مكتمل', desc: 'أكملت أول تحدي شخصي', icon: '🎯', tier: 'silver', metric: 'personalCompleted', goal: 1 },
+    { id: 'pc3', name: 'صيّاد التحديات', desc: 'أكملت 3 تحديات شخصية', icon: '🥇', tier: 'gold', metric: 'personalCompleted', goal: 3 }
   ];
 
   const SHIELD_COST = 80;
   const PERFECT_BONUS = { xp: 25, coins: 12 };
+  const PERSONAL_BONUS = { xp: 60, coins: 25 };
 
-  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SHIELD_COST, PERFECT_BONUS };
+  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SHIELD_COST, PERFECT_BONUS, PERSONAL_BONUS };
 })();
 /* ============================================================
    عاداتي — التخزين والمنطق (بدون أي خادم)
@@ -136,9 +139,10 @@ window.DATA = (function () {
       badges: {},
       notes: {},
       bonuses: {},
-      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0 },
+      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0, personalCompleted: 0 },
       times: {},
       challenges: { created: [], joined: [], board: {} },
+      personal: null,
       notified: {},
       lastDone: '',
       updatedAt: new Date().toISOString()
@@ -305,6 +309,7 @@ window.DATA = (function () {
       comebacks: state.counters.comebacks || 0,
       weekendPerfect: state.counters.weekendPerfect || 0,
       shieldsUsed: state.counters.shieldsUsed || 0,
+      personalCompleted: state.counters.personalCompleted || 0,
       perfectWeeks: countPerfectWeeks()
     };
   }
@@ -403,6 +408,7 @@ window.DATA = (function () {
         if (wd === 5 || wd === 6) state.counters.weekendPerfect++;
       }
     }
+    res.personal = res.type === 'done' ? personalSync() : null;
     state.bestStreak = Math.max(state.bestStreak || 0, streakOf(h));
     const lvl = levelInfo(state.xp);
     res.badges = checkBadges();
@@ -731,6 +737,89 @@ window.DATA = (function () {
     return n;
   }
 
+  /* ---------------- تحدي شخصي (self challenge) ---------------- */
+  function personalActive() {
+    const p = state.personal;
+    return p && p.status === 'active' ? p : null;
+  }
+
+  function personalProgress(pc) {
+    const p = pc || state.personal;
+    if (!p) return null;
+    const h = habitById(p.habitId);
+    const target = h ? (h.target || 1) : 1;
+    const startD = parseKey(p.start);
+    const tk = today();
+    let done = 0, elapsed = 0, doneToday = false;
+    for (let i = 0; i < p.days; i++) {
+      const k = dkey(addDays(startD, i));
+      if (k > tk) break;
+      elapsed++;
+      const v = countOn(k, p.habitId);
+      const ok = v >= target || v === -2;
+      if (ok) done++;
+      if (k === tk) doneToday = ok;
+    }
+    return {
+      id: p.id, habitId: p.habitId, habitName: p.habitName, icon: p.icon, color: p.color,
+      days: p.days, start: p.start, status: p.status, finishedAt: p.finishedAt || '',
+      done: Math.min(done, p.days), elapsed: elapsed, left: Math.max(0, p.days - done),
+      pct: Math.min(1, done / p.days), doneToday: doneToday, complete: done >= p.days,
+      endDate: dkey(addDays(startD, p.days - 1)), expired: tk > dkey(addDays(startD, p.days - 1))
+    };
+  }
+
+  function personalStart(habitId, days) {
+    const h = habitById(habitId);
+    if (!h) return { error: 'no-habit' };
+    const n = clamp(parseInt(days, 10) || 21, 3, 100);
+    state.personal = {
+      id: uid(), habitId: h.id, habitName: h.name, icon: h.icon, color: h.color,
+      days: n, start: today(), status: 'active', createdAt: new Date().toISOString(), finishedAt: ''
+    };
+    save();
+    return { ok: true, personal: state.personal };
+  }
+
+  // returns null when there is no active challenge, else {completed, progress, badges?, level?}
+  function personalSync() {
+    const p = personalActive();
+    if (!p) return null;
+    const pr = personalProgress(p);
+    if (pr.complete) {
+      p.status = 'done';
+      p.finishedAt = today();
+      state.counters.personalCompleted = (state.counters.personalCompleted || 0) + 1;
+      addXp(DATA.PERSONAL_BONUS.xp);
+      addCoins(DATA.PERSONAL_BONUS.coins);
+      const badges = checkBadges();
+      const level = levelInfo(state.xp);
+      save();
+      return { completed: true, progress: pr, badges: badges, level: level };
+    }
+    if (pr.expired) {
+      p.status = 'failed';
+      p.finishedAt = today();
+      save();
+      return { failed: true, progress: pr };
+    }
+    return { completed: false, progress: pr };
+  }
+
+  function personalCancel() {
+    const p = state.personal;
+    if (!p || p.status !== 'active') return false;
+    p.status = 'cancelled';
+    save();
+    return true;
+  }
+
+  function personalClear() {
+    if (!state.personal) return;
+    state.personal = null;
+    save();
+  }
+
   function reset() {
     state = blank();
     save();
@@ -747,6 +836,7 @@ window.DATA = (function () {
     toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
+    personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
     exportJSON, exportCSV, importJSON, importCSV, reset
   };
 })();
@@ -1349,6 +1439,64 @@ window.DATA = (function () {
       }).join('');
     }
 
+    // تحدي شخصي (self challenge)
+    let pcCard = '';
+    const pcActive = S.personalActive();
+    const pcAny = st.personal;
+    const activeHabits = st.habits.filter(h => !h.archivedAt);
+    if (pcActive) {
+      const pr = S.personalProgress(pcActive);
+      const ph = S.habitById(pcActive.habitId);
+      const canCheck = ph && !ph.archivedAt && !pr.doneToday;
+      pcCard = `<section class="section">
+        <div class="card" style="background:radial-gradient(120% 120% at 100% 0%, var(--brand-soft), transparent 55%),linear-gradient(160deg,var(--card-3),var(--card))">
+          <div class="section-head" style="margin-bottom:10px"><h2>🎯 تحدي شخصي · ${num(pr.days)} يوم</h2><span class="hint">باقي ${num(pr.left)} يوم</span></div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="ring-wrap" style="width:58px;height:58px">${ring(pr.pct, 58, 6)}<div class="ring-txt"><b style="font-size:13px">${num(pct(pr.pct))}%</b></div></div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:14px;font-weight:800">${esc(pr.icon)} ${esc(pr.habitName)}</div>
+              <div class="card-sub">أكملت ${num(pr.done)} من ${num(pr.days)} يوم · بينتهي ${fmtDate(pr.endDate)}</div>
+              <div class="mini-bar" style="margin-top:8px"><i style="width:${Math.max(2, pct(pr.pct))}%"></i></div>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:12px">
+            ${pr.doneToday ? '<button class="btn sm" disabled>✓ اتحسب النهارده</button>'
+              : canCheck ? '<button class="btn sm primary" data-act="pc-check">✓ خلّصت النهارده</button>' : ''}
+            <button class="btn sm ghost" data-act="pc-end">إنهاء</button>
+          </div>
+        </div>
+      </section>`;
+    } else if (pcAny && (pcAny.status === 'done' || pcAny.status === 'failed')) {
+      const pr = S.personalProgress(pcAny);
+      const ok = pcAny.status === 'done';
+      pcCard = `<section class="section">
+        <div class="card" style="text-align:center">
+          <div style="font-size:28px">${ok ? '🎉' : '⏳'}</div>
+          <div style="font-size:14.5px;font-weight:900;margin-top:4px">${ok
+            ? `خلصت التحدي الشخصي · ${num(pr.days)} يوم على ${esc(pr.habitName)}`
+            : `التحدي الشخصي انتهى — ${esc(pr.habitName)}: ${num(pr.done)} من ${num(pr.days)} يوم`}</div>
+          <div class="card-sub" style="margin-top:4px">${ok
+            ? `${num(pr.done)} يوم كامل من ${num(pr.days)} — +${num(D.PERSONAL_BONUS.xp)} نقطة و +${num(D.PERSONAL_BONUS.coins)} عملة`
+            : 'مفيش مشكلة، كل محاولة بتقرّبك. ابدأ تحدي جديد بمدة أقصر.'}</div>
+          <div class="btn-row" style="margin-top:12px;justify-content:center">
+            <button class="btn sm primary" data-act="pc-start">تحدي جديد</button>
+            <button class="btn sm ghost" data-act="pc-dismiss">تم</button>
+          </div>
+        </div>
+      </section>`;
+    } else if (activeHabits.length) {
+      pcCard = `<section class="section">
+        <div class="card" style="display:flex;align-items:center;gap:12px">
+          <div style="font-size:24px">🎯</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13.5px;font-weight:800">تحدي شخصي</div>
+            <div class="card-sub">اختار عادة والتزم بيها كل يوم — ٧ أو ٢١ أو ٣٠ يوم</div>
+          </div>
+          <button class="btn sm" data-act="pc-start">ابدأ</button>
+        </div>
+      </section>`;
+    }
+
     return `
       <section class="hero">
         <div class="hero-top">
@@ -1367,6 +1515,8 @@ window.DATA = (function () {
       </section>
 
       <div class="datestrip" role="tablist" aria-label="أيام الأسبوع">${strip}</div>
+
+      ${isToday ? pcCard : ''}
 
       <section class="section">
         <div class="section-head"><h2>عادات ${isToday ? 'النهارده' : 'هذا اليوم'}</h2><span class="hint">${num(habits.length)} عادة</span></div>
@@ -2346,6 +2496,65 @@ window.DATA = (function () {
   };
 
   /* ---------------- export / import ---------------- */
+  /* ---------------- تحدي شخصي (self challenge) ---------------- */
+  UI.personalStart = function () {
+    const habits = S.state.habits.filter(h => !h.archivedAt);
+    if (!habits.length) { UI.toast('أضف عادة الأول وبعدها ابدأ التحدي', '', '🌱'); return; }
+    const chips = habits.map(h => `<button type="button" class="chip" data-pc-habit="${h.id}">${h.icon} ${esc(h.name)}</button>`).join('');
+    const durs = [7, 21, 30, 66].map(d => `<button type="button" class="${d === 21 ? 'on' : ''}" data-pc-days="${d}">${num(d)} يوم</button>`).join('');
+    UI.modal(`<h3>تحدي شخصي 🎯</h3>
+      <p class="msub">اختار عادة واحدة والتزم بيها كل يوم لحد آخر يوم في المدة. الدرع بيحمي يوم فايت في التحدي كمان.</p>
+      <div class="field"><label>العادة</label><div class="chips" id="pc-habits">${chips}</div></div>
+      <div class="field" style="margin-bottom:0"><label>المدة</label><div class="seg" id="pc-days">${durs}</div></div>
+      <div class="modal-actions">
+        <button class="btn" data-close="1">إلغاء</button>
+        <button class="btn primary" id="pc-go">ابدأ التحدي</button>
+      </div>`);
+    const root = $('#modal-root');
+    let habitId = habits[0].id, days = 21;
+    root.querySelectorAll('[data-pc-habit]').forEach(b => b.classList.toggle('on', b.dataset.pcHabit === habitId));
+    root.querySelectorAll('[data-pc-habit]').forEach(b => b.addEventListener('click', () => {
+      habitId = b.dataset.pcHabit;
+      root.querySelectorAll('[data-pc-habit]').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    root.querySelectorAll('[data-pc-days]').forEach(b => b.addEventListener('click', () => {
+      days = +b.dataset.pcDays;
+      root.querySelectorAll('[data-pc-days]').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    $('#pc-go').addEventListener('click', () => {
+      const r = S.personalStart(habitId, days);
+      UI.close();
+      if (r.ok) { UI.sound('badge'); UI.haptic(20); UI.toast('التحدي بدأ — النهارده يومك الأول 🎯', 'good', '🎯'); }
+      App.render();
+    });
+  };
+
+  UI.personalCheck = function () {
+    const pc = S.personalActive();
+    if (!pc) return;
+    const h = S.habitById(pc.habitId);
+    if (h) {
+      const target = h.target || 1;
+      for (let i = 0; i < target; i++) {
+        const stt = S.statusOn(S.today(), h);
+        if (stt === 'done' || stt === 'shielded') break;
+        S.toggle(S.today(), h.id);
+      }
+    }
+    const res = S.personalSync();
+    if (res && res.completed) {
+      UI.confetti(true); UI.sound('badge');
+      UI.toast(`خلصت التحدي الشخصي! +${num(D.PERSONAL_BONUS.xp)} نقطة و +${num(D.PERSONAL_BONUS.coins)} عملة`, 'gold', '🎯');
+      if (res.badges && res.badges.length) res.badges.forEach((b, i) => setTimeout(() => UI.toast(`وسم جديد: ${b.name}`, 'gold', b.icon), 300 * (i + 1)));
+    } else if (res && res.failed) {
+      UI.toast('التحدي انتهى — ابدأ واحد جديد', '', '⏳');
+    } else {
+      UI.sound('done'); UI.haptic(18);
+      UI.toast('اتحسب النهارده في التحدي ✅', 'good', '🎯');
+    }
+    App.render();
+  };
+
   UI.exportFile = function () {
     const data = S.exportJSON();
     const blob = new Blob([data], { type: 'application/json' });
@@ -2584,6 +2793,12 @@ window.DATA = (function () {
       if (res.badges && res.badges.length) {
         res.badges.forEach((b, i) => setTimeout(() => { UI.toast(`وسم جديد: ${b.name}`, 'gold', b.icon); UI.sound('badge'); }, 220 * (i + 1)));
       }
+      if (res.personal && res.personal.completed) {
+        UI.confetti(true); UI.sound('badge');
+        UI.toast(`خلصت التحدي الشخصي! +${num(D.PERSONAL_BONUS.xp)} نقطة`, 'gold', '🎯');
+      } else if (res.personal && res.personal.failed) {
+        UI.toast('التحدي الشخصي انتهى — ابدأ واحد جديد', '', '⏳');
+      }
       App.render();
       return;
     }
@@ -2705,6 +2920,16 @@ window.DATA = (function () {
           </div>
           <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
       }
+    } else if (a === 'pc-start') {
+      UI.personalStart();
+    } else if (a === 'pc-check') {
+      UI.personalCheck();
+    } else if (a === 'pc-end') {
+      UI.confirm('إنهاء التحدي', 'هيتوقف التحدي الحالي ومش هتاخد نقاطه. متأكد؟', 'إنهاء', true, () => {
+        S.personalCancel(); UI.toast('اتوقف التحدي', '', '⏹️'); App.render();
+      });
+    } else if (a === 'pc-dismiss') {
+      S.personalClear(); App.render();
     } else if (a === 'export') UI.exportFile();
     else if (a === 'export-csv') UI.exportCSVFile();
     else if (a === 'import-csv') UI.importCSVFile();
@@ -2933,6 +3158,9 @@ window.DATA = (function () {
     if (bo) { bo.style.display = 'none'; bo.remove(); }
     S.load();
     App.applyTheme();
+
+    // تحدي شخصي: يقفل التحدي لو مدته خلصت
+    try { S.personalSync(); } catch (e) {}
 
     // first-run shield repair
     const used = S.autoShield();
