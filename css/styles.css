@@ -286,9 +286,10 @@ textarea.input{min-height:76px;resize:vertical}
 .chip{
   padding:7px 12px;border-radius:999px;background:var(--card-2);border:1px solid var(--line);
   font-size:12px;font-weight:700;color:var(--text-2);transition:.15s;
+  display:inline-flex;align-items:center;justify-content:center;min-height:40px;
 }
 .chip.on{background:var(--brand-soft);border-color:var(--brand-ink);color:var(--brand-ink)}
-.chip.sm{padding:5px 9px;font-size:11px}
+.chip.sm{padding:7px 11px;font-size:11.5px;min-height:40px}
 .iconpick{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
 .iconpick button{aspect-ratio:1;border-radius:11px;background:var(--card-2);border:1px solid var(--line);font-size:18px;display:grid;place-items:center}
 .iconpick button.on{border-color:var(--brand-ink);background:var(--brand-soft)}
