@@ -199,7 +199,7 @@ html[data-theme="light"] .stat-pill{background:var(--card-2)}
   background:var(--card);border:1px solid var(--line);margin-bottom:9px;
   transition:transform .16s var(--ease), border-color .16s, background .16s;
   position:relative;overflow:hidden;
-}
+;cursor:pointer}
 .habit:active{transform:scale(.985)}
 .habit.done{background:linear-gradient(90deg,var(--brand-soft),var(--card));border-color:rgba(31,208,166,.35)}
 .habit.skipped{opacity:.6}
