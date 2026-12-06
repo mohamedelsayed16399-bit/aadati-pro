@@ -22,7 +22,7 @@
       v: 1,
       profile: {
         name: '', createdAt: today(), theme: 'dark', digits: 'western', sound: true,
-        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6
+        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6, lastReview: ''
       },
       habits: [],
       log: {},
@@ -414,6 +414,32 @@
     return { ...r, done, total, perfect, bestDay, pct: total ? done / total : 0 };
   }
 
+  function lastWeekSummary() {
+    const r = weekRange(1);
+    const s = weekStats(1);
+    const rows = [];
+    state.habits.forEach(h => {
+      let d = 0, t = 0;
+      for (let i = 0; i < 7; i++) {
+        const k = dkey(addDays(parseKey(r.start), i));
+        if (!scheduledOn(h, k)) continue;
+        t++;
+        const stt = statusOn(k, h);
+        if (stt === 'done' || stt === 'shielded') d++;
+      }
+      if (t) rows.push({ id: h.id, name: h.name, icon: h.icon, done: d, total: t, pct: d / t });
+    });
+    rows.sort((a, b) => b.pct - a.pct || b.done - a.done);
+    return {
+      start: r.start, end: r.end, done: s.done, total: s.total, pct: s.pct, perfect: s.perfect,
+      bestDay: s.bestDay || '',
+      bestDayName: s.bestDay ? DAY_NAMES[parseKey(s.bestDay).getDay()] : '',
+      top: rows.length ? rows[0] : null,
+      weak: rows.length > 1 ? rows[rows.length - 1] : null,
+      habitCount: rows.length
+    };
+  }
+
   function addHabit(data) {
     const h = {
       id: uid(),
@@ -760,7 +786,7 @@
     today, dkey, parseKey, addDays, diffDays, clamp, uid,
     habitById, scheduledOn, countOn, statusOn, dayProgress, streakOf,
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
-    toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange,
+    toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
     personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
