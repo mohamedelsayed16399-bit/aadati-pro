@@ -57,6 +57,20 @@
     return out;
   }
 
+  function sanitizeHabits() {
+    const D = window.DATA || {};
+    const icons = Array.isArray(D.ICONS) ? D.ICONS : [];
+    const colors = Array.isArray(D.COLORS) ? D.COLORS : [];
+    if (!Array.isArray(state.habits)) { state.habits = []; return; }
+    state.habits = state.habits.filter(h => h && typeof h === 'object').map(h => {
+      h.name = String(h.name == null ? '' : h.name).slice(0, 200);
+      h.unit = String(h.unit == null ? '' : h.unit).slice(0, 50);
+      if (!icons.includes(h.icon)) h.icon = icons[0] || '⭐';
+      if (!colors.includes(h.color) && !/^#[0-9a-fA-F]{6}$/.test(String(h.color || ''))) h.color = colors[0] || '#1fd0a6';
+      return h;
+    });
+  }
+
   let state = blank();
   let storageOk = true;
 
@@ -68,6 +82,7 @@
       storageOk = false;
       state = blank();
     }
+    sanitizeHabits();
     return state;
   }
 
@@ -526,6 +541,7 @@
     const incoming = parsed && parsed.state ? parsed.state : parsed;
     if (!incoming || !Array.isArray(incoming.habits)) throw new Error('ملف غير صالح');
     state = merge(blank(), incoming);
+    sanitizeHabits();
     save();
     return state;
   }
