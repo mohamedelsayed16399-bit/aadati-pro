@@ -282,10 +282,22 @@
         const qd = $('[data-qdetail]');
         if (qd) qd.addEventListener('click', () => { UI.close(); UI.habitDetail(id); });
         $('[data-qedit]').addEventListener('click', () => { UI.close(); UI.habitEditor(h); });
-        $('[data-qskip]').addEventListener('click', () => { S.skip(dateStr, id); UI.close(); UI.toast(stt === 'skipped' ? 'اتلغى التخطي' : 'اتخطى اليوم بعذر', '', '⏭️'); App.render(); });
+        $('[data-qskip]').addEventListener('click', () => {
+          const before = S.daySnapshot(dateStr);
+          const undo = () => { S.restoreSnapshot(before); App.render(); UI.toast('اترجع التغيير', '', '↩️'); };
+          S.skip(dateStr, id);
+          UI.close();
+          UI.toast(stt === 'skipped' ? 'اتلغى التخطي' : 'اتخطى اليوم بعذر', '', '⏭️', { label: 'تراجع', onClick: undo });
+          App.render();
+        });
         $('[data-qshield]').addEventListener('click', () => {
-          if (S.useShield(dateStr, id)) { UI.close(); UI.toast('اليوم ده محمي بالدرع 🛡️', 'good'); App.render(); }
-          else UI.toast('مفيش دروع كفاية. تقدر تشتري درع من صفحة الإحصائيات.', 'error', '🛡️');
+          const before = S.daySnapshot(dateStr);
+          const undo = () => { S.restoreSnapshot(before); App.render(); UI.toast('اترجع التغيير ورجع الدرع', '', '↩️'); };
+          if (S.useShield(dateStr, id)) {
+            UI.close();
+            UI.toast('اليوم ده محمي بالدرع', 'good', '🛡️', { label: 'تراجع', onClick: undo });
+            App.render();
+          } else UI.toast('مفيش دروع كفاية. تقدر تشتري درع من صفحة الإحصائيات.', 'error', '🛡️');
         });
         $('[data-qarch]').addEventListener('click', () => {
           S.archiveHabit(id, true); UI.close(); UI.toast('اتأرشفت', '', '📦'); App.render();
