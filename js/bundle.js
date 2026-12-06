@@ -1926,7 +1926,7 @@ window.DATA = (function () {
 
     let headline, sub;
     if (!p.total) { headline = 'ابدأ أول عادة'; sub = 'اختر عادة صغيرة تكرّرها كل يوم، وستبني الفارق خلال أسابيع.'; }
-    else if (p.done === 0) { headline = 'يوم جديد، بداية جديدة'; sub = `عندك ${num(p.total)} عادات مستنية النهارده. ابدأ بأسهلها.`; }
+    else if (p.done === 0) { headline = 'يوم جديد، بداية جديدة'; sub = `عندك ${habitsWord(p.total)} مستنية النهارده. ابدأ بأسهلها.`; }
     else if (p.done < p.total) { headline = 'كمّل، إنت قريب'; sub = `خلّصت ${num(p.done)} من ${num(p.total)}. فاضل ${num(p.total - p.done)} بس.`; }
     else { headline = 'يوم كامل! 🎉'; sub = 'كل عادات النهارده اتعملت. سلسلتك في أمان.'; }
 
@@ -3802,7 +3802,13 @@ window.DATA = (function () {
       UI.shareImage(() => window.ShareCard.drawMonth(), 'aadati-month-' + S.today() + '.png', 'آخر ٣٠ يوم', 'صورة ملخص آخر ٣٠ يوم — خريطة أيامك، نسبتك، وأقوى عاداتك.');
     } else if (a === 'share-progress') {
       const s = S.computeStats();
-      shareOrCopy(`أنا في المستوى ${s.level} في تطبيق عاداتي 🔥\n${s.totalDone} عادة مكتملة · أطول سلسلة ${s.bestStreak} يوم · ${s.perfectDays} يوم مثالي.\nجرّبه: ${window.Chal.base()}`, 'تقدّمي في عاداتي');
+      const H = { zero: 'عادة', one: 'عادة واحدة', two: 'عادتين', few: 'عادات', many: 'عادة' };
+      const Dd = { zero: 'يوم', one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يومًا' };
+      const P = { zero: 'يوم مثالي', one: 'يوم مثالي واحد', two: 'يومين مثاليين', few: 'أيام مثالية', many: 'يومًا مثاليًا' };
+      const arCount = (v, f) => { const k = Number(v) || 0; if (k === 0) return num(0) + ' ' + f.zero; if (k === 1) return f.one; if (k === 2) return f.two; return num(k) + ' ' + (k >= 3 && k <= 10 ? f.few : f.many); };
+      const bits = [arCount(s.totalDone, H) + ' مكتملة', 'أطول سلسلة ' + arCount(s.bestStreak, Dd)];
+      if (s.perfectDays) bits.push(arCount(s.perfectDays, P));
+      shareOrCopy(`أنا في المستوى ${num(s.level)} في تطبيق عاداتي 🔥\n${bits.join(' · ')}.\nجرّبه: ${window.Chal.base()}`, 'تقدّمي في عاداتي');
     } else if (a === 'install-hide') {
       S.state.profile.installHide = true; S.save(); UI.close(); App.render();
       UI.toast('مش هتظهر تاني في شاشة اليوم', '', '👌');
