@@ -589,6 +589,38 @@
     save();
   }
 
+  // نسخة كاملة من العادة (بياناتها + تاريخها + ملاحظاتها) عشان نقدر نرجّعها بعد الحذف أو الأرشفة
+  function habitSnapshot(id) {
+    const h = habitById(id);
+    if (!h) return null;
+    const log = {}, notes = {};
+    Object.keys(state.log).forEach(d => { if (state.log[d][id] !== undefined) log[d] = state.log[d][id]; });
+    Object.keys(state.notes || {}).forEach(d => { if (state.notes[d][id] !== undefined) notes[d] = state.notes[d][id]; });
+    return { habit: JSON.parse(JSON.stringify(h)), log, notes };
+  }
+
+  function restoreHabit(snap) {
+    if (!snap || !snap.habit) return null;
+    const h = JSON.parse(JSON.stringify(snap.habit));
+    const cur = habitById(h.id);
+    if (cur) Object.assign(cur, h);
+    else {
+      const at = state.habits.findIndex(x => (x.order || 0) > (h.order || 0));
+      if (at < 0) state.habits.push(h); else state.habits.splice(at, 0, h);
+    }
+    Object.keys(snap.log || {}).forEach(d => {
+      if (!state.log[d]) state.log[d] = {};
+      state.log[d][h.id] = snap.log[d];
+    });
+    if (!state.notes) state.notes = {};
+    Object.keys(snap.notes || {}).forEach(d => {
+      if (!state.notes[d]) state.notes[d] = {};
+      state.notes[d][h.id] = snap.notes[d];
+    });
+    save();
+    return habitById(h.id);
+  }
+
   function reorder(id, dir) {
     const list = state.habits.slice();
     const i = list.findIndex(h => h.id === id);
@@ -929,7 +961,7 @@
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
     toggle, skip, daySnapshot, restoreSnapshot, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
     backupStatus, markBackup, snoozeBackup, challengeProgress, submitOwnScore,
-    addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
+    addHabit, updateHabit, deleteHabit, archiveHabit, habitSnapshot, restoreHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
     seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
     exportJSON, exportCSV, importJSON, importCSV, decodeCSVBytes, reset
