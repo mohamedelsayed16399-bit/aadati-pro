@@ -95,11 +95,14 @@ window.DATA = (function () {
     { id: 'active', name: 'ثلاثون يوم نشاط', desc: '30 يومًا فيه إنجاز واحد على الأقل', icon: '📅', tier: 'gold', metric: 'activeDays', goal: 30 },
     { id: 'perfectweek', name: 'أسبوع ذهبي', desc: 'كل أيام الأسبوع مثالية', icon: '🏵️', tier: 'epic', metric: 'perfectWeeks', goal: 1 },
     { id: 'note1', name: 'أول ملاحظة', desc: 'كتبت أول ملاحظة على عادة', icon: '📝', tier: 'bronze', metric: 'notesTotal', goal: 1 },
-    { id: 'note20', name: 'مدوّن منتظم', desc: 'كتبت 20 ملاحظة على عاداتك', icon: '🗒️', tier: 'silver', metric: 'notesTotal', goal: 20 }
+    { id: 'note20', name: 'مدوّن منتظم', desc: 'كتبت 20 ملاحظة على عاداتك', icon: '🗒️', tier: 'silver', metric: 'notesTotal', goal: 20 },
+    { id: 'pc1', name: 'تحدي مكتمل', desc: 'أكملت أول تحدي شخصي', icon: '🎯', tier: 'silver', metric: 'personalCompleted', goal: 1 },
+    { id: 'pc3', name: 'صيّاد التحديات', desc: 'أكملت 3 تحديات شخصية', icon: '🥇', tier: 'gold', metric: 'personalCompleted', goal: 3 }
   ];
 
   const SHIELD_COST = 80;
   const PERFECT_BONUS = { xp: 25, coins: 12 };
+  const PERSONAL_BONUS = { xp: 60, coins: 25 };
 
-  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SHIELD_COST, PERFECT_BONUS };
+  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SHIELD_COST, PERFECT_BONUS, PERSONAL_BONUS };
 })();
