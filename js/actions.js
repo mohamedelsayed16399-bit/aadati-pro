@@ -1000,6 +1000,8 @@
       UI.shareImage(() => window.ShareCard.draw(), 'aadati-' + S.today() + '.png', 'بطاقة مشاركة', 'صورة جاهزة للمشاركة على واتساب أو في الستوري.');
     } else if (a === 'share-week') {
       UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-week-' + S.today() + '.png', 'آخر ٧ أيام', 'صورة ملخص آخر ٧ أيام — نسبة الإنجاز، أيامك، وأقوى عاداتك.');
+    } else if (a === 'share-month') {
+      UI.shareImage(() => window.ShareCard.drawMonth(), 'aadati-month-' + S.today() + '.png', 'آخر ٣٠ يوم', 'صورة ملخص آخر ٣٠ يوم — خريطة أيامك، نسبتك، وأقوى عاداتك.');
     } else if (a === 'share-progress') {
       const s = S.computeStats();
       shareOrCopy(`أنا في المستوى ${s.level} في تطبيق عاداتي 🔥\n${s.totalDone} عادة مكتملة · أطول سلسلة ${s.bestStreak} يوم · ${s.perfectDays} يوم مثالي.\nجرّبه: ${window.Chal.base()}`, 'تقدّمي في عاداتي');
