@@ -458,6 +458,7 @@
           </div>
           <div class="card-sub" style="margin-top:10px;line-height:1.6">أفضل يوم: <b>${esc(bestDayName)}</b> · ${esc(review)}</div>
           <div class="btn-row" style="margin-top:12px">
+            <button class="btn sm" data-act="week-review">📊 مراجعة الأسبوع اللي فات</button>
             <button class="btn sm" data-act="share-week">📸 صورة آخر ٧ أيام</button>
           </div>
         </div>
