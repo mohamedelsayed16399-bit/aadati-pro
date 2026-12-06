@@ -286,15 +286,16 @@ textarea.input{min-height:76px;resize:vertical}
 .chip{
   padding:7px 12px;border-radius:999px;background:var(--card-2);border:1px solid var(--line);
   font-size:12px;font-weight:700;color:var(--text-2);transition:.15s;
-  display:inline-flex;align-items:center;justify-content:center;min-height:40px;
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
 }
 .chip.on{background:var(--brand-soft);border-color:var(--brand-ink);color:var(--brand-ink)}
-.chip.sm{padding:7px 11px;font-size:11.5px;min-height:40px}
-.iconpick{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.chip.sm{padding:8px 12px;font-size:11.5px;min-height:44px}
+.iconpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
 .iconpick button{aspect-ratio:1;border-radius:11px;background:var(--card-2);border:1px solid var(--line);font-size:18px;display:grid;place-items:center}
 .iconpick button.on{border-color:var(--brand-ink);background:var(--brand-soft)}
-.swatch{width:28px;height:28px;border-radius:50%;border:2px solid transparent;position:relative}
-.swatch.on{border-color:var(--text);box-shadow:0 0 0 2px var(--bg) inset}
+.swatch{width:44px;height:44px;border-radius:50%;border:0;background:none;padding:0;display:grid;place-items:center}
+.swatch i{width:28px;height:28px;border-radius:50%;display:block}
+.swatch.on i{outline:2px solid var(--text);outline-offset:3px}
 .switchrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .switchrow:last-child{border-bottom:0}
 .switchrow .txt{flex:1;min-width:0}
@@ -487,4 +488,20 @@ textarea.input{min-height:76px;resize:vertical}
 /* منع تكبير iOS التلقائي عند التركيز على أي حقل (خط أصغر من 16px) */
 @media (max-width:520px){
   .input,select.input,textarea.input,input[type="time"],input[type="text"],input[type="number"],select{font-size:16px}
+}
+
+/* ---------- short screens (iPhone SE 320x568 and similar) ---------- */
+@media (max-height:640px){
+  .hero{padding:13px 14px 11px;border-radius:20px}
+  .ring-wrap{width:82px;height:82px}
+  .ring-txt b{font-size:19px}
+  .ring-txt span{font-size:9.5px}
+  .hero-copy .title{font-size:17.5px;margin:1px 0 3px}
+  .hero-copy .desc{font-size:11.5px;line-height:1.45}
+  .hero-stats{margin-top:9px;gap:6px}
+  .stat-pill{padding:6px 6px;border-radius:12px}
+  .stat-pill b{font-size:14.5px}
+  .stat-pill span{font-size:9.5px}
+  .datestrip{padding:10px 2px 2px}
+  .daycell{width:43px;padding:6px 0}
 }
