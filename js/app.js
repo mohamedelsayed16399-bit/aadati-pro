@@ -203,6 +203,8 @@
     if (bo) { bo.style.display = 'none'; bo.remove(); }
     S.load();
     App.applyTheme();
+    // اطلب من المتصفح يثبّت التخزين عشان ما يتمسحش لوحده لو الجهاز ضاق
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 
     // تحدي شخصي: يقفل التحدي لو مدته خلصت
     try { S.personalSync(); } catch (e) {}
