@@ -234,7 +234,14 @@
       </section>`;
     }
 
+    const showInstall = isToday && !st.profile.installHide && !(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    const quickActs = isToday ? `<div class="quick-acts">
+        <button class="qa primary" data-act="share-week"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 15v3a2 2 0 002 2h10a2 2 0 002-2v-3"/></svg>شارك تقدّمك</button>
+        ${showInstall ? `<button class="qa" data-act="install"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>ثبّت التطبيق</button>` : ''}
+      </div>` : '';
+
     return `
+      ${quickActs}
       <section class="hero">
         <div class="hero-top">
           <div class="ring-wrap">${ring(p.pct, 104, 9)}<div class="ring-txt"><b>${num(pct(p.pct))}%</b><span>${num(p.done)} من ${num(p.total)}</span></div></div>
