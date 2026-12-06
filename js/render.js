@@ -784,6 +784,17 @@
             <input class="input" id="set-reminder" type="time" value="${p.reminderTime}" style="width:120px;flex:none" />
           </div>
           <div class="switchrow">
+            <div class="txt"><b>ساعات هادية</b><span>مفيش تنبيهات في الفترة دي (بالليل)</span></div>
+            <button class="switch ${p.quiet ? 'on' : ''}" data-toggle="quiet" aria-label="ساعات هادية" aria-pressed="${p.quiet}"><i></i></button>
+          </div>
+          ${p.quiet ? `<div class="switchrow">
+            <div class="txt"><b>من — لـ</b><span>التنبيهات بتتوقف في الفترة دي</span></div>
+            <div style="display:flex;gap:8px;flex:none">
+              <input class="input" id="set-quiet-from" type="time" value="${p.quietFrom || '23:00'}" style="width:104px" aria-label="من" />
+              <input class="input" id="set-quiet-to" type="time" value="${p.quietTo || '07:00'}" style="width:104px" aria-label="لـ" />
+            </div>
+          </div>` : ''}
+          <div class="switchrow">
             <div class="txt"><b>الأصوات</b><span>نغمة قصيرة عند إتمام عادة</span></div>
             <button class="switch ${p.sound ? 'on' : ''}" data-toggle="sound" aria-label="الأصوات" aria-pressed="${p.sound}"><i></i></button>
           </div>
