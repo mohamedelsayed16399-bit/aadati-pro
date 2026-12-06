@@ -158,6 +158,8 @@
         if (skipped) metaBits.push('<span>تم التخطي بعذر</span>');
         if (stt === 'shielded') metaBits.push('<span>🛡️ محمي بالدرع</span>');
         if (h.reminder) metaBits.push(`<span>⏰ ${num(h.reminder)}</span>`);
+        const wp = S.weeklyProgress(h, 0);
+        if (wp) metaBits.push(`<span class="wk-goal" style="color:${wp.met ? 'var(--brand)' : 'var(--muted)'}">🎯 ${num(wp.done)}/${num(wp.goal)} الأسبوع ده${wp.met ? ' ✓' : ''}</span>`);
         return `<div class="habit ${done ? 'done' : ''} ${skipped ? 'skipped' : ''}" data-habit="${h.id}">
           <div class="habit-ico" style="background:${h.color}22;border-color:${h.color}44">${h.icon}</div>
           <div class="habit-main">
