@@ -1493,6 +1493,121 @@ window.DATA = (function () {
     return c;
   }
 
+  function drawMonth() {
+    const W = 1080, H = 1350, N = 30;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const st = S.state, s = S.computeStats();
+    const endK = S.today();
+    const startD = S.addDays(new Date(), -(N - 1));
+    const keys = [];
+    for (let i = 0; i < N; i++) keys.push(S.dkey(S.addDays(startD, i)));
+    let done = 0, total = 0, perfect = 0, active = 0;
+    keys.forEach(k => {
+      const pr = S.dayProgress(k);
+      done += pr.done; total += pr.total;
+      if (pr.total > 0 && pr.done >= pr.total) perfect++;
+      if (pr.done > 0) active++;
+    });
+    const pctAll = total ? done / total : 0;
+
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0e1f26'); bg.addColorStop(0.55, '#0a1418'); bg.addColorStop(1, '#081013');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const glow = ctx.createRadialGradient(W * 0.2, H * 0.06, 0, W * 0.2, H * 0.06, W);
+    glow.addColorStop(0, 'rgba(245,196,81,.30)'); glow.addColorStop(0.5, 'rgba(245,196,81,.07)'); glow.addColorStop(1, 'rgba(245,196,81,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = 'rgba(255,255,255,.62)';
+    ctx.font = '600 34px ' + FONT;
+    ctx.fillText('تطبيق عاداتي · آخر ٣٠ يوم', W / 2, 92);
+    const sd = S.parseKey(keys[0]), ed = S.parseKey(endK);
+    ctx.fillStyle = '#f5c451';
+    ctx.font = '700 30px ' + FONT;
+    ctx.fillText(num(sd.getDate()) + ' ' + S.MONTHS[sd.getMonth()] + ' — ' + num(ed.getDate()) + ' ' + S.MONTHS[ed.getMonth()], W / 2, 142);
+
+    // big percent
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 130px ' + FONT;
+    ctx.fillText(num(Math.round(pctAll * 100)) + '%', W / 2, 270);
+    ctx.fillStyle = 'rgba(255,255,255,.60)';
+    ctx.font = '600 34px ' + FONT;
+    ctx.fillText(num(done) + ' من ' + num(total) + ' عادة اتعملت', W / 2, 358);
+
+    // 30-day heatmap, 10 columns x 3 rows (rows run right to left)
+    const cols = 10, cell = 78, cg = 14;
+    const gw = cols * cell + (cols - 1) * cg;
+    const gx0 = (W - gw) / 2, gy0 = 430;
+    keys.forEach((k, i) => {
+      const row = Math.floor(i / cols), col = i % cols;
+      const x = gx0 + (cols - 1 - col) * (cell + cg), y = gy0 + row * (cell + cg);
+      const pr = S.dayProgress(k);
+      const f = pr.total ? pr.done / pr.total : 0;
+      roundRect(ctx, x, y, cell, cell, 18);
+      ctx.fillStyle = !pr.total ? 'rgba(255,255,255,.04)' : f === 0 ? 'rgba(255,255,255,.07)' : 'rgba(46,230,168,' + (0.25 + 0.75 * f).toFixed(2) + ')';
+      ctx.fill();
+      if (k === endK) { ctx.strokeStyle = '#f5c451'; ctx.lineWidth = 4; ctx.stroke(); }
+      ctx.fillStyle = f >= 0.6 ? '#06231b' : 'rgba(255,255,255,.55)';
+      ctx.font = '700 26px ' + FONT;
+      ctx.fillText(num(S.parseKey(k).getDate()), x + cell / 2, y + cell / 2 + 1);
+    });
+
+    const boxes = [
+      { v: num(perfect), l: perfect === 1 ? 'يوم كامل' : 'أيام كاملة' },
+      { v: num(active), l: 'يوم نشط' },
+      { v: num(s.bestStreak), l: 'أطول سلسلة' }
+    ];
+    const bw = 300, bh = 140, bgap = 24, byy = 790;
+    let bxx = (W - (bw * 3 + bgap * 2)) / 2;
+    boxes.forEach(b => {
+      roundRect(ctx, bxx, byy, bw, bh, 26);
+      ctx.fillStyle = 'rgba(255,255,255,.055)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 52px ' + FONT;
+      ctx.fillText(b.v, bxx + bw / 2, byy + 56);
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = '600 26px ' + FONT;
+      ctx.fillText(b.l, bxx + bw / 2, byy + 104);
+      bxx += bw + bgap;
+    });
+
+    const rows = [];
+    st.habits.filter(h => !h.archivedAt).forEach(h => {
+      let d = 0, t = 0;
+      keys.forEach(k => {
+        if (!S.scheduledOn(h, k)) return;
+        t++;
+        const stt = S.statusOn(k, h);
+        if (stt === 'done' || stt === 'shielded') d++;
+      });
+      if (t) rows.push({ h, d, t, pct: d / t });
+    });
+    rows.sort((a, b) => b.pct - a.pct || b.d - a.d);
+    let ry = 1010;
+    ctx.textAlign = 'right';
+    rows.slice(0, 4).forEach(r => {
+      ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.font = '700 28px ' + FONT;
+      const label = r.h.name.length > 22 ? r.h.name.slice(0, 21) + '…' : r.h.name;
+      ctx.fillText(r.h.icon + ' ' + label, W - 96, ry);
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.font = '600 26px ' + FONT;
+      ctx.textAlign = 'left';
+      ctx.fillText(num(Math.round(r.pct * 100)) + '%', 96, ry);
+      ctx.textAlign = 'right';
+      roundRect(ctx, 96, ry + 18, W - 192, 10, 5);
+      ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fill();
+      roundRect(ctx, 96 + (W - 192) * (1 - r.pct), ry + 18, (W - 192) * r.pct, 10, 5);
+      ctx.fillStyle = '#2ee6a8'; ctx.fill();
+      ry += 62;
+    });
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,255,255,.34)'; ctx.font = '600 27px ' + FONT;
+    ctx.fillText('عاداتي — عاداتك على جهازك، بدون حساب', W / 2, 1300);
+    return c;
+  }
+
   function drawChallenge(c) {
     const W = 1080, H = 1350;
     const canvas = document.createElement('canvas');
@@ -1645,7 +1760,7 @@ window.DATA = (function () {
     });
   }
 
-  window.ShareCard = { draw, drawWeek, drawChallenge, toBlob };
+  window.ShareCard = { draw, drawWeek, drawMonth, drawChallenge, toBlob };
 })();
 /* ============================================================
    عاداتي — الواجهات (HTML لكل شاشة)
@@ -2149,6 +2264,7 @@ window.DATA = (function () {
           <div class="btn-row" style="margin-top:12px">
             <button class="btn sm" data-act="week-review">📊 مراجعة الأسبوع اللي فات</button>
             <button class="btn sm" data-act="share-week">📸 صورة آخر ٧ أيام</button>
+            <button class="btn sm" data-act="share-month">🗓️ صورة آخر ٣٠ يوم</button>
           </div>
         </div>
       </section>
@@ -3579,6 +3695,8 @@ window.DATA = (function () {
       UI.shareImage(() => window.ShareCard.draw(), 'aadati-' + S.today() + '.png', 'بطاقة مشاركة', 'صورة جاهزة للمشاركة على واتساب أو في الستوري.');
     } else if (a === 'share-week') {
       UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-week-' + S.today() + '.png', 'آخر ٧ أيام', 'صورة ملخص آخر ٧ أيام — نسبة الإنجاز، أيامك، وأقوى عاداتك.');
+    } else if (a === 'share-month') {
+      UI.shareImage(() => window.ShareCard.drawMonth(), 'aadati-month-' + S.today() + '.png', 'آخر ٣٠ يوم', 'صورة ملخص آخر ٣٠ يوم — خريطة أيامك، نسبتك، وأقوى عاداتك.');
     } else if (a === 'share-progress') {
       const s = S.computeStats();
       shareOrCopy(`أنا في المستوى ${s.level} في تطبيق عاداتي 🔥\n${s.totalDone} عادة مكتملة · أطول سلسلة ${s.bestStreak} يوم · ${s.perfectDays} يوم مثالي.\nجرّبه: ${window.Chal.base()}`, 'تقدّمي في عاداتي');
