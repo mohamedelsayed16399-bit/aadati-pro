@@ -644,6 +644,7 @@
           <button class="btn sm primary" data-share-chal="${c.id}">📤 ابعت التحدي</button>
           <button class="btn sm" data-submit-own="${c.id}">📨 سجّل نتيجتك</button>
           <button class="btn sm" data-copy-chal="${c.id}">🔗 انسخ اللينك</button>
+          <button class="btn sm" data-chal-img="${c.id}">🖼️ صورة النتيجة</button>
         </div>
         <div class="divider" style="margin:12px 0"></div>
         <div class="card-sub" style="margin-bottom:6px">لوحة المتصدرين</div>
