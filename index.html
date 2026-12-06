@@ -16,12 +16,21 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <link rel="stylesheet" href="./css/styles.css" />
 <link rel="preload" href="./js/bundle.js" as="script" />
+<script>
+  /* الوضع المختار قبل أول رسم — يمنع وميض الوضع الغامق لمستخدم الوضع الفاتح */
+  try { var _t = (JSON.parse(localStorage.getItem('aadati.v1') || '{}').profile || {}).theme;
+        if (_t === 'light' || (_t === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+</script>
 <style>
   /* shell only — يرسم فورًا قبل ما التطبيق يشتغل */
   html,body{margin:0;background:#0b1418;color:#e8f1ef}
+  html[data-theme="light"],html[data-theme="light"] body{background:#f2f5f1;color:#0f2620}
   #boot{position:fixed;inset:0;display:grid;place-items:center;background:#0b1418;z-index:5}
   #boot .ring{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:#2ee6a8;animation:bootspin .8s linear infinite}
   #boot .txt{margin-top:12px;font:600 13px/1.4 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#8fa8a3;text-align:center}
+  html[data-theme="light"] #boot{background:#f2f5f1}
+  html[data-theme="light"] #boot .ring{border-color:rgba(16,40,34,.12);border-top-color:#0f9f7d}
+  html[data-theme="light"] #boot .txt{color:#5f7a72}
   @keyframes bootspin{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){#boot .ring{animation:none}}
 </style>
