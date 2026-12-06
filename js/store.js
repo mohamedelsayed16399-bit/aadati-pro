@@ -31,9 +31,10 @@
       badges: {},
       notes: {},
       bonuses: {},
-      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0 },
+      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0, personalCompleted: 0 },
       times: {},
       challenges: { created: [], joined: [], board: {} },
+      personal: null,
       notified: {},
       lastDone: '',
       updatedAt: new Date().toISOString()
@@ -200,6 +201,7 @@
       comebacks: state.counters.comebacks || 0,
       weekendPerfect: state.counters.weekendPerfect || 0,
       shieldsUsed: state.counters.shieldsUsed || 0,
+      personalCompleted: state.counters.personalCompleted || 0,
       perfectWeeks: countPerfectWeeks()
     };
   }
@@ -298,6 +300,7 @@
         if (wd === 5 || wd === 6) state.counters.weekendPerfect++;
       }
     }
+    res.personal = res.type === 'done' ? personalSync() : null;
     state.bestStreak = Math.max(state.bestStreak || 0, streakOf(h));
     const lvl = levelInfo(state.xp);
     res.badges = checkBadges();
@@ -626,6 +629,89 @@
     return n;
   }
 
+  /* ---------------- تحدي شخصي (self challenge) ---------------- */
+  function personalActive() {
+    const p = state.personal;
+    return p && p.status === 'active' ? p : null;
+  }
+
+  function personalProgress(pc) {
+    const p = pc || state.personal;
+    if (!p) return null;
+    const h = habitById(p.habitId);
+    const target = h ? (h.target || 1) : 1;
+    const startD = parseKey(p.start);
+    const tk = today();
+    let done = 0, elapsed = 0, doneToday = false;
+    for (let i = 0; i < p.days; i++) {
+      const k = dkey(addDays(startD, i));
+      if (k > tk) break;
+      elapsed++;
+      const v = countOn(k, p.habitId);
+      const ok = v >= target || v === -2;
+      if (ok) done++;
+      if (k === tk) doneToday = ok;
+    }
+    return {
+      id: p.id, habitId: p.habitId, habitName: p.habitName, icon: p.icon, color: p.color,
+      days: p.days, start: p.start, status: p.status, finishedAt: p.finishedAt || '',
+      done: Math.min(done, p.days), elapsed: elapsed, left: Math.max(0, p.days - done),
+      pct: Math.min(1, done / p.days), doneToday: doneToday, complete: done >= p.days,
+      endDate: dkey(addDays(startD, p.days - 1)), expired: tk > dkey(addDays(startD, p.days - 1))
+    };
+  }
+
+  function personalStart(habitId, days) {
+    const h = habitById(habitId);
+    if (!h) return { error: 'no-habit' };
+    const n = clamp(parseInt(days, 10) || 21, 3, 100);
+    state.personal = {
+      id: uid(), habitId: h.id, habitName: h.name, icon: h.icon, color: h.color,
+      days: n, start: today(), status: 'active', createdAt: new Date().toISOString(), finishedAt: ''
+    };
+    save();
+    return { ok: true, personal: state.personal };
+  }
+
+  // returns null when there is no active challenge, else {completed, progress, badges?, level?}
+  function personalSync() {
+    const p = personalActive();
+    if (!p) return null;
+    const pr = personalProgress(p);
+    if (pr.complete) {
+      p.status = 'done';
+      p.finishedAt = today();
+      state.counters.personalCompleted = (state.counters.personalCompleted || 0) + 1;
+      addXp(DATA.PERSONAL_BONUS.xp);
+      addCoins(DATA.PERSONAL_BONUS.coins);
+      const badges = checkBadges();
+      const level = levelInfo(state.xp);
+      save();
+      return { completed: true, progress: pr, badges: badges, level: level };
+    }
+    if (pr.expired) {
+      p.status = 'failed';
+      p.finishedAt = today();
+      save();
+      return { failed: true, progress: pr };
+    }
+    return { completed: false, progress: pr };
+  }
+
+  function personalCancel() {
+    const p = state.personal;
+    if (!p || p.status !== 'active') return false;
+    p.status = 'cancelled';
+    save();
+    return true;
+  }
+
+  function personalClear() {
+    if (!state.personal) return;
+    state.personal = null;
+    save();
+  }
+
   function reset() {
     state = blank();
     save();
@@ -642,6 +728,7 @@
     toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
+    personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
     exportJSON, exportCSV, importJSON, importCSV, reset
   };
 })();
