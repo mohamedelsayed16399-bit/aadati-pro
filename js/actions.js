@@ -514,10 +514,17 @@
           const raw = ($('#sync-in').value || '').trim().replace(/^AADATI1\./, '');
           const payload = window.Chal.decode(raw);
           if (!payload || payload.t !== 'sync' || !payload.d) { UI.toast('الرمز مش صالح', 'error', '🔓'); return; }
+          const snap = S.stateSnapshot();
           try {
             S.importJSON(JSON.stringify(payload.d));
             UI.close();
-            UI.toast('اترجعت بياناتك ✅', 'good', '🔓');
+            UI.toast('اترجعت بياناتك ✅', 'good', '🔓', {
+              label: 'تراجع',
+              onClick: () => {
+                S.restoreState(snap); App.go('#/today'); App.render();
+                UI.toast('رجعت بياناتك اللي قبل الاستعادة', 'good', '↩️');
+              }
+            });
             App.render();
           } catch (e) { UI.toast('الرمز مش صالح', 'error', '🔓'); }
         });
@@ -649,9 +656,16 @@
       const f = inp.files && inp.files[0]; if (!f) return;
       const fr = new FileReader();
       fr.onload = () => {
+        const snap = S.stateSnapshot();
         try {
           S.importJSON(String(fr.result));
-          UI.toast('تم استرجاع البيانات ✅', 'good', '📥');
+          UI.toast('تم استرجاع البيانات ✅', 'good', '📥', {
+            label: 'تراجع',
+            onClick: () => {
+              S.restoreState(snap); App.go('#/today'); App.render();
+              UI.toast('رجعت بياناتك اللي قبل الاستيراد', 'good', '↩️');
+            }
+          });
           App.render();
         } catch (e) { UI.toast('الملف مش صالح', 'error', '⚠️'); }
       };
@@ -661,7 +675,7 @@
   };
 
   /* ---------------- demo data ---------------- */
-  UI.seedDemo = function () {
+  UI.seedDemo = function (undoSnap) {
     S.reset();
     const names = [
       { name: 'شرب 8 أكواب ماء', icon: '💧', color: '#4fc3f7', type: 'count', target: 8, unit: 'كوب', difficulty: 1 },
@@ -708,7 +722,17 @@
     st.bestStreak = 12;
     S.checkBadges();
     S.save();
-    UI.toast('اتحمّلت بيانات تجريبية', 'good', '🧪');
+    if (undoSnap) {
+      UI.toast('اتحمّلت بيانات تجريبية', 'good', '🧪', {
+        label: 'تراجع',
+        onClick: () => {
+          S.restoreState(undoSnap); App.go('#/today'); App.render();
+          UI.toast('رجعت بياناتك اللي قبل التجربة', 'good', '↩️');
+        }
+      });
+    } else {
+      UI.toast('اتحمّلت بيانات تجريبية', 'good', '🧪');
+    }
     App.go('#/today');
     App.render();
   };
@@ -1015,9 +1039,19 @@
     else if (a === 'import') UI.importFile();
     else if (a === 'sync-export') UI.syncExport();
     else if (a === 'sync-import') UI.syncImport();
-    else if (a === 'demo') UI.confirm('بيانات تجريبية', 'هيتم مسح البيانات الحالية وتحميل 25 يوم تجريبي. متأكد؟', 'حمّل التجربة', true, UI.seedDemo);
+    else if (a === 'demo') UI.confirm('بيانات تجريبية', 'هيتم مسح البيانات الحالية وتحميل 25 يوم تجريبي. متأكد؟', 'حمّل التجربة', true, () => {
+      UI.seedDemo(S.stateSnapshot());
+    });
     else if (a === 'reset') UI.confirm('مسح كل البيانات', 'هيتشال كل سجلّك وعاداتك وأوسمتك نهائيًا. الأفضل تصدّر نسخة احتياطية الأول.', 'امسح كل حاجة', true, () => {
+      const snap = S.stateSnapshot();
       S.reset(); App.go('#/welcome'); App.render();
+      UI.toast('اتمسح كل حاجة', 'error', '🗑️', {
+        label: 'تراجع',
+        onClick: () => {
+          S.restoreState(snap); App.go('#/today'); App.render();
+          UI.toast('رجعت بياناتك كلها', 'good', '↩️');
+        }
+      });
     });
     else if (a === 'create-challenge') {
       const nameEl = $('#ch-name');
