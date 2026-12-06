@@ -395,7 +395,7 @@ textarea.input{min-height:76px;resize:vertical}
 .footnote{font-size:11px;color:var(--muted);text-align:center;margin:22px 0 8px;line-height:1.6}
 
 /* ---------- modal ---------- */
-.modal-root{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.modal-root{position:fixed;inset:0;z-index:300;display:flex;align-items:flex-end;justify-content:center}
 .modal-root[hidden]{display:none}
 .modal-back{position:absolute;inset:0;background:rgba(2,8,10,.62);backdrop-filter:blur(3px);animation:fadeIn .2s}
 .modal{
@@ -458,3 +458,11 @@ textarea.input{min-height:76px;resize:vertical}
 .nt-t{flex:1;font-size:13px;line-height:1.5;color:var(--text-2);white-space:pre-wrap;word-break:break-word}
 .nt-x{background:none;border:0;color:var(--muted);font-size:13px;padding:0 2px;cursor:pointer;line-height:1}
 .nt-x:hover{color:#ff6b6b}
+
+/* أزرار سريعة في أول شاشة اليوم */
+.quick-acts{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.quick-acts .qa{display:inline-flex;align-items:center;gap:7px;padding:0 14px;min-height:40px;border-radius:999px;
+  background:var(--card-2);border:1px solid var(--line);color:var(--text-2);font-size:12.5px;font-weight:800;transition:.15s}
+.quick-acts .qa:active{transform:scale(.97)}
+.quick-acts .qa.primary{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}
+.quick-acts .qa svg{flex:none}
