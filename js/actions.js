@@ -379,6 +379,65 @@
   };
 
   /* ---------------- export / import ---------------- */
+  /* ---------------- تحدي شخصي (self challenge) ---------------- */
+  UI.personalStart = function () {
+    const habits = S.state.habits.filter(h => !h.archivedAt);
+    if (!habits.length) { UI.toast('أضف عادة الأول وبعدها ابدأ التحدي', '', '🌱'); return; }
+    const chips = habits.map(h => `<button type="button" class="chip" data-pc-habit="${h.id}">${h.icon} ${esc(h.name)}</button>`).join('');
+    const durs = [7, 21, 30, 66].map(d => `<button type="button" class="${d === 21 ? 'on' : ''}" data-pc-days="${d}">${num(d)} يوم</button>`).join('');
+    UI.modal(`<h3>تحدي شخصي 🎯</h3>
+      <p class="msub">اختار عادة واحدة والتزم بيها كل يوم لحد آخر يوم في المدة. الدرع بيحمي يوم فايت في التحدي كمان.</p>
+      <div class="field"><label>العادة</label><div class="chips" id="pc-habits">${chips}</div></div>
+      <div class="field" style="margin-bottom:0"><label>المدة</label><div class="seg" id="pc-days">${durs}</div></div>
+      <div class="modal-actions">
+        <button class="btn" data-close="1">إلغاء</button>
+        <button class="btn primary" id="pc-go">ابدأ التحدي</button>
+      </div>`);
+    const root = $('#modal-root');
+    let habitId = habits[0].id, days = 21;
+    root.querySelectorAll('[data-pc-habit]').forEach(b => b.classList.toggle('on', b.dataset.pcHabit === habitId));
+    root.querySelectorAll('[data-pc-habit]').forEach(b => b.addEventListener('click', () => {
+      habitId = b.dataset.pcHabit;
+      root.querySelectorAll('[data-pc-habit]').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    root.querySelectorAll('[data-pc-days]').forEach(b => b.addEventListener('click', () => {
+      days = +b.dataset.pcDays;
+      root.querySelectorAll('[data-pc-days]').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    $('#pc-go').addEventListener('click', () => {
+      const r = S.personalStart(habitId, days);
+      UI.close();
+      if (r.ok) { UI.sound('badge'); UI.haptic(20); UI.toast('التحدي بدأ — النهارده يومك الأول 🎯', 'good', '🎯'); }
+      App.render();
+    });
+  };
+
+  UI.personalCheck = function () {
+    const pc = S.personalActive();
+    if (!pc) return;
+    const h = S.habitById(pc.habitId);
+    if (h) {
+      const target = h.target || 1;
+      for (let i = 0; i < target; i++) {
+        const stt = S.statusOn(S.today(), h);
+        if (stt === 'done' || stt === 'shielded') break;
+        S.toggle(S.today(), h.id);
+      }
+    }
+    const res = S.personalSync();
+    if (res && res.completed) {
+      UI.confetti(true); UI.sound('badge');
+      UI.toast(`خلصت التحدي الشخصي! +${num(D.PERSONAL_BONUS.xp)} نقطة و +${num(D.PERSONAL_BONUS.coins)} عملة`, 'gold', '🎯');
+      if (res.badges && res.badges.length) res.badges.forEach((b, i) => setTimeout(() => UI.toast(`وسم جديد: ${b.name}`, 'gold', b.icon), 300 * (i + 1)));
+    } else if (res && res.failed) {
+      UI.toast('التحدي انتهى — ابدأ واحد جديد', '', '⏳');
+    } else {
+      UI.sound('done'); UI.haptic(18);
+      UI.toast('اتحسب النهارده في التحدي ✅', 'good', '🎯');
+    }
+    App.render();
+  };
+
   UI.exportFile = function () {
     const data = S.exportJSON();
     const blob = new Blob([data], { type: 'application/json' });
@@ -617,6 +676,12 @@
       if (res.badges && res.badges.length) {
         res.badges.forEach((b, i) => setTimeout(() => { UI.toast(`وسم جديد: ${b.name}`, 'gold', b.icon); UI.sound('badge'); }, 220 * (i + 1)));
       }
+      if (res.personal && res.personal.completed) {
+        UI.confetti(true); UI.sound('badge');
+        UI.toast(`خلصت التحدي الشخصي! +${num(D.PERSONAL_BONUS.xp)} نقطة`, 'gold', '🎯');
+      } else if (res.personal && res.personal.failed) {
+        UI.toast('التحدي الشخصي انتهى — ابدأ واحد جديد', '', '⏳');
+      }
       App.render();
       return;
     }
@@ -738,6 +803,16 @@
           </div>
           <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
       }
+    } else if (a === 'pc-start') {
+      UI.personalStart();
+    } else if (a === 'pc-check') {
+      UI.personalCheck();
+    } else if (a === 'pc-end') {
+      UI.confirm('إنهاء التحدي', 'هيتوقف التحدي الحالي ومش هتاخد نقاطه. متأكد؟', 'إنهاء', true, () => {
+        S.personalCancel(); UI.toast('اتوقف التحدي', '', '⏹️'); App.render();
+      });
+    } else if (a === 'pc-dismiss') {
+      S.personalClear(); App.render();
     } else if (a === 'export') UI.exportFile();
     else if (a === 'export-csv') UI.exportCSVFile();
     else if (a === 'import-csv') UI.importCSVFile();
