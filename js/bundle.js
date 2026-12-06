@@ -97,14 +97,25 @@ window.DATA = (function () {
     { id: 'note1', name: 'أول ملاحظة', desc: 'كتبت أول ملاحظة على عادة', icon: '📝', tier: 'bronze', metric: 'notesTotal', goal: 1 },
     { id: 'note20', name: 'مدوّن منتظم', desc: 'كتبت 20 ملاحظة على عاداتك', icon: '🗒️', tier: 'silver', metric: 'notesTotal', goal: 20 },
     { id: 'pc1', name: 'تحدي مكتمل', desc: 'أكملت أول تحدي شخصي', icon: '🎯', tier: 'silver', metric: 'personalCompleted', goal: 1 },
-    { id: 'pc3', name: 'صيّاد التحديات', desc: 'أكملت 3 تحديات شخصية', icon: '🥇', tier: 'gold', metric: 'personalCompleted', goal: 3 }
+    { id: 'pc3', name: 'صيّاد التحديات', desc: 'أكملت 3 تحديات شخصية', icon: '🥇', tier: 'gold', metric: 'personalCompleted', goal: 3 },
+    { id: 'se1', name: 'بداية الموسم', desc: 'أول يوم نشاط في الموسم', icon: '🌦️', tier: 'bronze', metric: 'seasonDays', goal: 1 },
+    { id: 'se7', name: 'أسبوع في الموسم', desc: '7 أيام نشاط في موسم واحد', icon: '⛄', tier: 'silver', metric: 'seasonDays', goal: 7 },
+    { id: 'se30', name: 'بطل الموسم', desc: '30 يوم نشاط في موسم واحد', icon: '🏔️', tier: 'epic', metric: 'seasonDays', goal: 30 }
+  ];
+
+  // المواسم: بداية ونهاية كل موسم (شهر، يوم) — أوسمة الموسم بتتحسب عليه
+  const SEASONS = [
+    { id: 'winter', name: 'الشتا', icon: '❄️', start: [12, 21], end: [3, 20] },
+    { id: 'spring', name: 'الربيع', icon: '🌸', start: [3, 21], end: [6, 20] },
+    { id: 'summer', name: 'الصيف', icon: '☀️', start: [6, 21], end: [9, 22] },
+    { id: 'autumn', name: 'الخريف', icon: '🍂', start: [9, 23], end: [12, 20] }
   ];
 
   const SHIELD_COST = 80;
   const PERFECT_BONUS = { xp: 25, coins: 12 };
   const PERSONAL_BONUS = { xp: 60, coins: 25 };
 
-  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SHIELD_COST, PERFECT_BONUS, PERSONAL_BONUS };
+  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SEASONS, SHIELD_COST, PERFECT_BONUS, PERSONAL_BONUS };
 })();
 /* ============================================================
    عاداتي — التخزين والمنطق (بدون أي خادم)
@@ -267,6 +278,41 @@ window.DATA = (function () {
     };
   }
 
+  /* ---------------- المواسم ---------------- */
+  function seasonInfo(date) {
+    const d = date || new Date();
+    const md = (d.getMonth() + 1) * 100 + d.getDate();
+    const list = DATA.SEASONS || [];
+    const season = list.find(s => {
+      const a = s.start[0] * 100 + s.start[1], b = s.end[0] * 100 + s.end[1];
+      return a <= b ? (md >= a && md <= b) : (md >= a || md <= b);
+    }) || list[0];
+    if (!season) return { id: 'none', name: '—', icon: '📅', days: 0, perfect: 0, left: 0, total: 0, pct: 0, elapsedPct: 0, startKey: today(), endKey: today() };
+    const a = season.start[0] * 100 + season.start[1];
+    const startYear = md >= a ? d.getFullYear() : d.getFullYear() - 1;
+    const start = new Date(startYear, season.start[0] - 1, season.start[1]);
+    const endYear = (season.end[0] * 100 + season.end[1]) >= a ? startYear : startYear + 1;
+    const end = new Date(endYear, season.end[0] - 1, season.end[1]);
+    const startKey = dkey(start), endKey = dkey(end), nowKey = dkey(d);
+    let days = 0;
+    Object.keys(state.log).forEach(k => {
+      if (k < startKey || k > endKey) return;
+      const row = state.log[k] || {};
+      if (Object.keys(row).some(h => row[h] > 0)) days++;
+    });
+    const perfect = Object.keys(state.bonuses || {}).filter(k => k >= startKey && k <= endKey).length;
+    const total = Math.max(1, diffDays(startKey, endKey) + 1);
+    const gone = Math.min(total, Math.max(0, diffDays(startKey, nowKey) + 1));
+    return {
+      id: season.id, name: season.name, icon: season.icon,
+      days, perfect, total,
+      left: Math.max(0, diffDays(nowKey, endKey)),
+      pct: Math.min(1, days / total),
+      elapsedPct: Math.min(100, Math.round((gone / total) * 100)),
+      startKey, endKey
+    };
+  }
+
   /* ---------------- stats ---------------- */
   function computeStats() {
     let totalDone = 0, activeSet = {}, best = 0;
@@ -310,7 +356,8 @@ window.DATA = (function () {
       weekendPerfect: state.counters.weekendPerfect || 0,
       shieldsUsed: state.counters.shieldsUsed || 0,
       personalCompleted: state.counters.personalCompleted || 0,
-      perfectWeeks: countPerfectWeeks()
+      perfectWeeks: countPerfectWeeks(),
+      seasonDays: (function () { try { return seasonInfo().days; } catch (e) { return 0; } })()
     };
   }
 
@@ -953,7 +1000,7 @@ window.DATA = (function () {
     backupStatus, markBackup, snoozeBackup, challengeProgress, submitOwnScore,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
-    personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
+    seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
     exportJSON, exportCSV, importJSON, importCSV, decodeCSVBytes, reset
   };
 })();
@@ -1963,7 +2010,18 @@ window.DATA = (function () {
       </button>`;
     }).join('');
 
+    const sn = S.seasonInfo();
+    const seasonCard = `<section class="section" style="margin-top:10px">
+        <div class="card" style="background:radial-gradient(120% 120% at 100% 0%, var(--brand-soft), transparent 55%),linear-gradient(160deg,var(--card-3),var(--card))">
+          <div class="section-head" style="margin-bottom:8px"><h2>${sn.icon} موسم ${esc(sn.name)}</h2><span class="hint">باقي ${num(sn.left)} يوم</span></div>
+          <div class="card-sub">${num(sn.days)} يوم نشاط · ${num(sn.perfect)} يوم مثالي · من ${fmtDate(sn.startKey)} لـ ${fmtDate(sn.endKey)}</div>
+          <div class="mini-bar" style="margin-top:10px"><i style="width:${Math.max(2, pct(sn.pct))}%"></i></div>
+          <div class="card-sub" style="margin-top:6px">عدّى ${num(sn.elapsedPct)}% من الموسم · أوسمة الموسم بتتحسب على الأيام النشطة فيه</div>
+        </div>
+      </section>`;
+
     return `
+      ${seasonCard}
       <section class="section" style="margin-top:10px">
         <div class="card" style="text-align:center">
           <div style="font-size:30px">🏅</div>
