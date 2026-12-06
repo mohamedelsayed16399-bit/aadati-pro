@@ -793,6 +793,41 @@
     save();
   }
 
+  /* ---------------- تحديات الأصدقاء: نتيجة المنشئ ---------------- */
+  function challengeProgress(habitName, start) {
+    const h = state.habits.find(x => x.name === String(habitName || '').trim());
+    if (!h) return { habit: null, done: 0 };
+    let done = 0;
+    const s = parseKey(start || today());
+    for (let i = 0; i < 400; i++) {
+      const k = dkey(addDays(s, i));
+      if (k > today()) break;
+      const stt = statusOn(k, h);
+      if (stt === 'done' || stt === 'shielded') done++;
+    }
+    return { habit: h, done: done };
+  }
+
+  function submitOwnScore(id) {
+    const c = (state.challenges.created || []).find(x => x.id === id);
+    if (!c) return null;
+    const pr = challengeProgress(c.habit, c.start);
+    if (!pr.habit) return { done: 0, days: c.days, hasHabit: false, board: 0, badges: [] };
+    if (!state.challenges.board[id]) state.challenges.board[id] = [];
+    const rows = state.challenges.board[id];
+    const name = (state.profile.name || '').trim() || 'أنت';
+    let row = rows.find(r => r.me);
+    if (!row) { row = { me: true }; rows.push(row); }
+    row.name = name;
+    row.score = pr.done;
+    row.done = pr.done;
+    row.days = c.days;
+    row.at = Date.now();
+    const badges = checkBadges();
+    save();
+    return { done: pr.done, days: c.days, hasHabit: !!pr.habit, board: rows.length, badges: badges };
+  }
+
   function reset() {
     state = blank();
     save();
@@ -807,7 +842,7 @@
     habitById, scheduledOn, countOn, statusOn, dayProgress, streakOf,
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
     toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
-    backupStatus, markBackup, snoozeBackup,
+    backupStatus, markBackup, snoozeBackup, challengeProgress, submitOwnScore,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
     personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
