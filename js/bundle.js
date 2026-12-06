@@ -708,6 +708,38 @@ window.DATA = (function () {
     save();
   }
 
+  // نسخة كاملة من العادة (بياناتها + تاريخها + ملاحظاتها) عشان نقدر نرجّعها بعد الحذف أو الأرشفة
+  function habitSnapshot(id) {
+    const h = habitById(id);
+    if (!h) return null;
+    const log = {}, notes = {};
+    Object.keys(state.log).forEach(d => { if (state.log[d][id] !== undefined) log[d] = state.log[d][id]; });
+    Object.keys(state.notes || {}).forEach(d => { if (state.notes[d][id] !== undefined) notes[d] = state.notes[d][id]; });
+    return { habit: JSON.parse(JSON.stringify(h)), log, notes };
+  }
+
+  function restoreHabit(snap) {
+    if (!snap || !snap.habit) return null;
+    const h = JSON.parse(JSON.stringify(snap.habit));
+    const cur = habitById(h.id);
+    if (cur) Object.assign(cur, h);
+    else {
+      const at = state.habits.findIndex(x => (x.order || 0) > (h.order || 0));
+      if (at < 0) state.habits.push(h); else state.habits.splice(at, 0, h);
+    }
+    Object.keys(snap.log || {}).forEach(d => {
+      if (!state.log[d]) state.log[d] = {};
+      state.log[d][h.id] = snap.log[d];
+    });
+    if (!state.notes) state.notes = {};
+    Object.keys(snap.notes || {}).forEach(d => {
+      if (!state.notes[d]) state.notes[d] = {};
+      state.notes[d][h.id] = snap.notes[d];
+    });
+    save();
+    return habitById(h.id);
+  }
+
   function reorder(id, dir) {
     const list = state.habits.slice();
     const i = list.findIndex(h => h.id === id);
@@ -1048,7 +1080,7 @@ window.DATA = (function () {
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
     toggle, skip, daySnapshot, restoreSnapshot, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
     backupStatus, markBackup, snoozeBackup, challengeProgress, submitOwnScore,
-    addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
+    addHabit, updateHabit, deleteHabit, archiveHabit, habitSnapshot, restoreHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
     seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
     exportJSON, exportCSV, importJSON, importCSV, decodeCSVBytes, reset
@@ -2755,7 +2787,16 @@ window.DATA = (function () {
         if (isEdit) {
           $('#h-del').addEventListener('click', () => {
             UI.confirm('حذف العادة؟', 'هيتشال تاريخ العادة دي من كل الأيام. الأفضل تستخدم الأرشفة لو مش متأكد.', 'حذف نهائي', true, () => {
-              S.deleteHabit(habit.id); UI.toast('اتحذفت', 'error', '🗑️'); App.render();
+              const snap = S.habitSnapshot(habit.id);
+              S.deleteHabit(habit.id);
+              UI.toast('اتحذفت', 'error', '🗑️', {
+                label: 'تراجع',
+                onClick: () => {
+                  S.restoreHabit(snap); App.render();
+                  UI.toast(`رجعت: ${snap.habit.name}`, 'good', '↩️');
+                }
+              });
+              App.render();
             });
           });
         }
@@ -2834,7 +2875,16 @@ window.DATA = (function () {
           } else UI.toast('مفيش دروع كفاية. تقدر تشتري درع من صفحة الإحصائيات.', 'error', '🛡️');
         });
         $('[data-qarch]').addEventListener('click', () => {
-          S.archiveHabit(id, true); UI.close(); UI.toast('اتأرشفت', '', '📦'); App.render();
+          const snap = S.habitSnapshot(id);
+          S.archiveHabit(id, true); UI.close();
+          UI.toast('اتأرشفت', '', '📦', {
+            label: 'تراجع',
+            onClick: () => {
+              S.restoreHabit(snap); App.render();
+              UI.toast('رجعت العادة', 'good', '↩️');
+            }
+          });
+          App.render();
         });
       }
     });
