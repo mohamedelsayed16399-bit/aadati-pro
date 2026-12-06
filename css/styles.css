@@ -422,6 +422,9 @@ textarea.input{min-height:76px;resize:vertical}
   animation:toastIn .28s var(--ease);
 }
 .toast .tic{font-size:17px}
+.toast .tx{flex:1;min-width:0}
+.toast .toast-act{pointer-events:auto;flex:none;border:1px solid rgba(31,208,166,.45);background:rgba(31,208,166,.14);color:#7ff0d3;font:800 12.5px/1 inherit;padding:8px 13px;border-radius:10px;cursor:pointer}
+.toast .toast-act:active{transform:scale(.95)}
 .toast.out{animation:toastOut .25s var(--ease) forwards}
 .toast.good{border-color:rgba(31,208,166,.4);background:linear-gradient(120deg,rgba(31,208,166,.2),var(--card-3))}
 .toast.gold{border-color:rgba(245,196,81,.4);background:linear-gradient(120deg,rgba(245,196,81,.18),var(--card-3))}
