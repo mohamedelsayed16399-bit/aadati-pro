@@ -872,6 +872,14 @@
       return;
     }
 
+    const chalImg = closest('[data-chal-img]');
+    if (chalImg) {
+      const c = UI.challengeById(chalImg.dataset.chalImg);
+      if (!c) return;
+      UI.shareImage(() => window.ShareCard.drawChallenge(c), 'aadati-challenge-' + c.id + '.png', 'صورة التحدي', 'صورة جاهزة للمشاركة — فيها اسم التحدي، تقدّمك، وترتيبك.');
+      return;
+    }
+
     const copyChal = closest('[data-copy-chal]');
     if (copyChal) {
       const c = UI.challengeById(copyChal.dataset.copyChal);
