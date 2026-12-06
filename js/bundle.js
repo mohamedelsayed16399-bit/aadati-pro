@@ -1087,6 +1087,7 @@ window.DATA = (function () {
     return S.state.profile.digits === 'arabic' ? s.replace(/[0-9]/g, d => AR[+d]) : s;
   };
   const FONT = '"Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+  const dayWord = n => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n <= 10 ? 'أيام' : 'يوم');
 
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -1413,6 +1414,130 @@ window.DATA = (function () {
     return c;
   }
 
+  function drawChallenge(c) {
+    const W = 1080, H = 1350;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const st = S.state;
+    const pr = S.challengeProgress(c.habit, c.start);
+    const days = Math.max(1, c.days || 7);
+    const done = Math.min(pr.done || 0, days);
+    const ratio = Math.min(1, done / days);
+    const rows = ((st.challenges.board || {})[c.id] || []).slice().sort((a, b) => (b.score || 0) - (a.score || 0));
+    const myRow = rows.find(r => r.me);
+    const rank = myRow ? rows.indexOf(myRow) + 1 : 0;
+    const habit = st.habits.find(h => h.name === c.habit && !h.archivedAt);
+    const streak = habit ? S.streakOf(habit) : 0;
+    const startD = S.parseKey(c.start);
+    const name = (st.profile.name || 'صديقي').slice(0, 22);
+
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0e1f26');
+    bg.addColorStop(0.55, '#0a1418');
+    bg.addColorStop(1, '#081013');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const glow = ctx.createRadialGradient(W * 0.5, H * 0.16, 0, W * 0.5, H * 0.16, W * 0.95);
+    glow.addColorStop(0, 'rgba(31,208,166,.34)');
+    glow.addColorStop(0.55, 'rgba(31,208,166,.08)');
+    glow.addColorStop(1, 'rgba(31,208,166,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = 'rgba(255,255,255,.62)';
+    ctx.font = '600 34px ' + FONT;
+    ctx.fillText('تطبيق عاداتي · تحدي شخصي', W / 2, 92);
+
+    ctx.fillStyle = '#f5c451';
+    ctx.font = '700 29px ' + FONT;
+    ctx.fillText('بدأ ' + num(startD.getDate()) + ' ' + S.MONTHS[startD.getMonth()] + ' · ' + num(days) + ' ' + dayWord(days), W / 2, 142);
+
+    // challenge name
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 62px ' + FONT;
+    wrapText(ctx, c.habit || 'تحدي', W / 2, 250, W - 200, 78, 2);
+
+    // ring
+    const cx = W / 2, cy = 560, r = 186, lw = 26;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.10)';
+    ctx.lineWidth = lw;
+    ctx.stroke();
+    const a0 = -Math.PI / 2;
+    const a1 = a0 + Math.PI * 2 * Math.max(0.001, ratio);
+    const rg = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    rg.addColorStop(0, '#1fd0a6');
+    rg.addColorStop(1, '#0f9f7d');
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, a0, a1);
+    ctx.strokeStyle = rg;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 112px ' + FONT;
+    ctx.fillText(num(done), cx, cy - 18);
+    ctx.fillStyle = 'rgba(255,255,255,.60)';
+    ctx.font = '600 32px ' + FONT;
+    ctx.fillText('من ' + num(days) + ' ' + dayWord(days), cx, cy + 78);
+
+    ctx.fillStyle = '#7ff0d3';
+    ctx.font = '800 44px ' + FONT;
+    ctx.fillText(num(Math.round(ratio * 100)) + '% مكتمل', W / 2, 810);
+
+    // stat boxes
+    const boxes = [
+      { v: num(done), l: 'أيام اكتملت' },
+      { v: num(days - done), l: 'أيام باقية' },
+      { v: streak > 0 ? num(streak) : '—', l: 'سلسلة العادة' }
+    ];
+    const bw = 292, bh = 150, gap = 26;
+    const totalW = bw * 3 + gap * 2;
+    let bx = (W - totalW) / 2;
+    const by = 880;
+    boxes.forEach(b => {
+      roundRect(ctx, bx, by, bw, bh, 26);
+      ctx.fillStyle = 'rgba(255,255,255,.055)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.09)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 58px ' + FONT;
+      ctx.fillText(b.v, bx + bw / 2, by + 58);
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.font = '600 26px ' + FONT;
+      ctx.fillText(b.l, bx + bw / 2, by + 110);
+      bx += bw + gap;
+    });
+
+    // name + rank
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 54px ' + FONT;
+    ctx.fillText(name, W / 2, 1130);
+
+    ctx.fillStyle = 'rgba(255,255,255,.62)';
+    ctx.font = '600 30px ' + FONT;
+    const rankLine = rank > 0
+      ? 'ترتيبك ' + num(rank) + ' من ' + num(rows.length) + ' في لوحة المتصدرين'
+      : 'سجّل نتيجتك عشان تظهر في لوحة المتصدرين';
+    ctx.fillText(rankLine, W / 2, 1192);
+
+    ctx.fillStyle = 'rgba(255,255,255,.34)';
+    ctx.font = '600 27px ' + FONT;
+    ctx.fillText('عاداتي — عاداتك على جهازك، بدون حساب', W / 2, 1288);
+
+    return canvas;
+  }
+
   function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
     const words = String(text).split(' ');
     let line = '', lines = [];
@@ -1441,7 +1566,7 @@ window.DATA = (function () {
     });
   }
 
-  window.ShareCard = { draw, drawWeek, toBlob };
+  window.ShareCard = { draw, drawWeek, drawChallenge, toBlob };
 })();
 /* ============================================================
    عاداتي — الواجهات (HTML لكل شاشة)
@@ -2089,6 +2214,7 @@ window.DATA = (function () {
           <button class="btn sm primary" data-share-chal="${c.id}">📤 ابعت التحدي</button>
           <button class="btn sm" data-submit-own="${c.id}">📨 سجّل نتيجتك</button>
           <button class="btn sm" data-copy-chal="${c.id}">🔗 انسخ اللينك</button>
+          <button class="btn sm" data-chal-img="${c.id}">🖼️ صورة النتيجة</button>
         </div>
         <div class="divider" style="margin:12px 0"></div>
         <div class="card-sub" style="margin-bottom:6px">لوحة المتصدرين</div>
@@ -3208,6 +3334,14 @@ window.DATA = (function () {
       UI.toast(res.hasHabit ? `اتسجلت نتيجتك: ${num(res.done)} من ${num(res.days)} يوم` : 'العادة دي مش موجودة في قائمتك', res.hasHabit ? 'good' : '', '📨');
       if (res.badges && res.badges.length) res.badges.forEach((b, i) => setTimeout(() => UI.toast(`وسم جديد: ${b.name}`, 'gold', b.icon), 300 * (i + 1)));
       App.render();
+      return;
+    }
+
+    const chalImg = closest('[data-chal-img]');
+    if (chalImg) {
+      const c = UI.challengeById(chalImg.dataset.chalImg);
+      if (!c) return;
+      UI.shareImage(() => window.ShareCard.drawChallenge(c), 'aadati-challenge-' + c.id + '.png', 'صورة التحدي', 'صورة جاهزة للمشاركة — فيها اسم التحدي، تقدّمك، وترتيبك.');
       return;
     }
 
