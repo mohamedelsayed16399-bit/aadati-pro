@@ -130,7 +130,7 @@ window.DATA = (function () {
       v: 1,
       profile: {
         name: '', createdAt: today(), theme: 'dark', digits: 'western', sound: true,
-        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6
+        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6, lastReview: ''
       },
       habits: [],
       log: {},
@@ -522,6 +522,32 @@ window.DATA = (function () {
     return { ...r, done, total, perfect, bestDay, pct: total ? done / total : 0 };
   }
 
+  function lastWeekSummary() {
+    const r = weekRange(1);
+    const s = weekStats(1);
+    const rows = [];
+    state.habits.forEach(h => {
+      let d = 0, t = 0;
+      for (let i = 0; i < 7; i++) {
+        const k = dkey(addDays(parseKey(r.start), i));
+        if (!scheduledOn(h, k)) continue;
+        t++;
+        const stt = statusOn(k, h);
+        if (stt === 'done' || stt === 'shielded') d++;
+      }
+      if (t) rows.push({ id: h.id, name: h.name, icon: h.icon, done: d, total: t, pct: d / t });
+    });
+    rows.sort((a, b) => b.pct - a.pct || b.done - a.done);
+    return {
+      start: r.start, end: r.end, done: s.done, total: s.total, pct: s.pct, perfect: s.perfect,
+      bestDay: s.bestDay || '',
+      bestDayName: s.bestDay ? DAY_NAMES[parseKey(s.bestDay).getDay()] : '',
+      top: rows.length ? rows[0] : null,
+      weak: rows.length > 1 ? rows[rows.length - 1] : null,
+      habitCount: rows.length
+    };
+  }
+
   function addHabit(data) {
     const h = {
       id: uid(),
@@ -868,7 +894,7 @@ window.DATA = (function () {
     today, dkey, parseKey, addDays, diffDays, clamp, uid,
     habitById, scheduledOn, countOn, statusOn, dayProgress, streakOf,
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
-    toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange,
+    toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
     personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
@@ -1758,6 +1784,7 @@ window.DATA = (function () {
           </div>
           <div class="card-sub" style="margin-top:10px;line-height:1.6">أفضل يوم: <b>${esc(bestDayName)}</b> · ${esc(review)}</div>
           <div class="btn-row" style="margin-top:12px">
+            <button class="btn sm" data-act="week-review">📊 مراجعة الأسبوع اللي فات</button>
             <button class="btn sm" data-act="share-week">📸 صورة آخر ٧ أيام</button>
           </div>
         </div>
@@ -2530,6 +2557,34 @@ window.DATA = (function () {
     });
   };
 
+  /* ---------------- مراجعة الأسبوع اللي فات ---------------- */
+  UI.weekReview = function (lw) {
+    lw = lw || S.lastWeekSummary();
+    const dayTxt = k => { const p = S.parseKey(k); return p.getDate() + '/' + (p.getMonth() + 1); };
+    const p = Math.round(lw.pct * 100);
+    const verdict = lw.pct >= 0.8 ? 'أسبوع قوي 👏 كمّل بنفس الإيقاع.'
+      : lw.pct >= 0.5 ? 'أسبوع كويس. عادة واحدة بس لو ثبّتّها الأسبوع ده، هتفرق كتير.'
+      : 'أسبوع خفيف، وده عادي. الأسبوع الجديد فرصة تبدأ بعادة واحدة صغيرة.';
+    const line = r => r ? `${r.icon} ${esc(r.name)} — ${num(Math.round(r.pct * 100))}%` : 'لسه مفيش بيانات كفاية';
+    UI.modal(`<h3>مراجعة الأسبوع اللي فات</h3>
+      <p class="msub">${dayTxt(lw.start)} → ${dayTxt(lw.end)} · ${num(lw.habitCount)} ${lw.habitCount === 1 ? 'عادة' : 'عادات'}</p>
+      <div style="text-align:center;margin:10px 0 12px">
+        <div style="font-size:34px;font-weight:900;line-height:1">${num(p)}%</div>
+        <div class="card-sub">${num(lw.done)} من ${num(lw.total)} إنجاز</div>
+      </div>
+      <div class="mini-bar" style="margin-bottom:14px"><i style="width:${Math.max(2, p)}%"></i></div>
+      <div class="sec-list">
+        <div class="sec-item"><span class="si">☀️</span><span class="st"><b>${num(lw.perfect)} ${lw.perfect === 1 ? 'يوم مثالي' : 'أيام كاملة'}</b><span>أفضل يوم: ${esc(lw.bestDayName || '—')}</span></span></div>
+        <div class="sec-item"><span class="si">🏆</span><span class="st"><b>أقوى عادة</b><span>${line(lw.top)}</span></span></div>
+        <div class="sec-item"><span class="si">🎯</span><span class="st"><b>محتاجة تركيز</b><span>${line(lw.weak)}</span></span></div>
+      </div>
+      <p class="msub" style="margin-top:12px">${esc(verdict)}</p>
+      <div class="modal-actions">
+        <button class="btn" data-act="share-week">📸 صورة الأسبوع</button>
+        <button class="btn primary" data-close="1">يلا نبدأ الأسبوع</button>
+      </div>`);
+  };
+
   /* ---------------- export / import ---------------- */
   /* ---------------- تحدي شخصي (self challenge) ---------------- */
   UI.personalStart = function () {
@@ -2956,6 +3011,8 @@ window.DATA = (function () {
           </div>
           <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
       }
+    } else if (a === 'week-review') {
+      UI.weekReview();
     } else if (a === 'pc-start') {
       UI.personalStart();
     } else if (a === 'pc-check') {
@@ -3207,6 +3264,21 @@ window.DATA = (function () {
     window.addEventListener('hashchange', () => { App.parseHash(); App.render(); });
     App.parseHash();
     App.render();
+
+    // مراجعة الأسبوع: تظهر مرة واحدة أول ما يبدأ أسبوع جديد
+    setTimeout(() => {
+      try {
+        const st = S.state;
+        if (!st.profile.onboarded || App.route !== 'today') return;
+        const wk = S.weekRange(0).start;
+        if (st.profile.lastReview === wk) return;
+        const lw = S.lastWeekSummary();
+        st.profile.lastReview = wk;
+        S.save();
+        if (!lw.total) return;
+        UI.weekReview(lw);
+      } catch (e) { /* لا تعطّل التشغيل */ }
+    }, 900);
 
     // topbar shadow on scroll
     window.addEventListener('scroll', () => {
