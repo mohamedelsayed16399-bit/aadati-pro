@@ -481,6 +481,38 @@ window.DATA = (function () {
     return res;
   }
 
+  /* لقطة لحالة اليوم قبل التعديل — بتستخدمها زرار «تراجع» */
+  function daySnapshot(dateStr) {
+    return {
+      date: dateStr,
+      xp: state.xp, coins: state.coins, coinsEarned: state.coinsEarned,
+      row: state.log[dateStr] ? JSON.parse(JSON.stringify(state.log[dateStr])) : null,
+      bonus: !!state.bonuses[dateStr],
+      counters: Object.assign({}, state.counters),
+      times: Object.assign({}, state.times || {}),
+      lastDone: state.lastDone,
+      badges: Object.assign({}, state.badges),
+      personal: state.personal ? JSON.parse(JSON.stringify(state.personal)) : null,
+      bestStreak: state.bestStreak || 0, bestStreakDate: state.bestStreakDate || ''
+    };
+  }
+
+  function restoreSnapshot(s) {
+    if (!s || !s.date) return false;
+    state.xp = s.xp; state.coins = s.coins; state.coinsEarned = s.coinsEarned;
+    if (s.row) state.log[s.date] = JSON.parse(JSON.stringify(s.row));
+    else delete state.log[s.date];
+    if (s.bonus) state.bonuses[s.date] = true; else delete state.bonuses[s.date];
+    state.counters = Object.assign({}, s.counters);
+    state.times = Object.assign({}, s.times);
+    state.lastDone = s.lastDone;
+    state.badges = Object.assign({}, s.badges);
+    state.personal = s.personal ? JSON.parse(JSON.stringify(s.personal)) : null;
+    state.bestStreak = s.bestStreak; state.bestStreakDate = s.bestStreakDate;
+    save();
+    return true;
+  }
+
   function skip(dateStr, habitId) {
     const h = habitById(habitId);
     if (!h) return;
@@ -1013,7 +1045,7 @@ window.DATA = (function () {
     today, dkey, parseKey, addDays, diffDays, clamp, uid,
     habitById, scheduledOn, countOn, statusOn, dayProgress, streakOf,
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
-    toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
+    toggle, skip, daySnapshot, restoreSnapshot, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
     backupStatus, markBackup, snoozeBackup, challengeProgress, submitOwnScore,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
@@ -2517,14 +2549,19 @@ window.DATA = (function () {
   };
 
   /* ---------------- toast ---------------- */
-  UI.toast = function (msg, kind, icon) {
+  UI.toast = function (msg, kind, icon, action) {
     const root = $('#toasts');
     const el = document.createElement('div');
     el.className = 'toast ' + (kind || '');
-    el.innerHTML = `<span class="tic">${icon || (kind === 'gold' ? '🏅' : kind === 'good' ? '✅' : 'ℹ️')}</span><span>${esc(msg)}</span>`;
+    el.innerHTML = `<span class="tic">${icon || (kind === 'gold' ? '🏅' : kind === 'good' ? '✅' : 'ℹ️')}</span><span class="tx">${esc(msg)}</span>${action ? `<button class="toast-act" type="button">${esc(action.label)}</button>` : ''}`;
     root.appendChild(el);
     while (root.children.length > 3) { root.removeChild(root.firstElementChild); }
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, 2400);
+    if (action) {
+      const btn = el.querySelector('.toast-act');
+      if (btn) btn.addEventListener('click', () => { el.remove(); action.onClick(); });
+    }
+    const life = action ? 5200 : 2400;
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, life);
   };
 
   /* ---------------- confetti ---------------- */
@@ -3255,11 +3292,21 @@ window.DATA = (function () {
     const check = closest('[data-check]');
     if (check) {
       const id = check.dataset.check, date = check.dataset.date;
+      const before = S.daySnapshot(date);
+      const undo = () => { S.restoreSnapshot(before); App.render(); UI.toast('اترجع التغيير', '', '↩️'); };
       const res = S.toggle(date, id);
       if (res.type === 'done' || res.type === 'partial') {
         UI.sound('done'); UI.haptic(18);
-        if (res.type === 'partial') UI.toast(`${num(res.count)} / ${num(res.target)} — كمّل`, '', '💧');
-      } else if (res.type === 'undone') { UI.sound('tap'); }
+        UI.toast(
+          res.type === 'partial' ? `${num(res.count)} / ${num(res.target)} — كمّل` : `اتسجّلت: ${res.habit.name}`,
+          res.type === 'partial' ? '' : 'good',
+          res.type === 'partial' ? '💧' : '✅',
+          { label: 'تراجع', onClick: undo }
+        );
+      } else if (res.type === 'undone') {
+        UI.sound('tap');
+        UI.toast(`اتشالت: ${res.habit.name}`, '', '↩️', { label: 'تراجع', onClick: undo });
+      }
       if (res.perfect) {
         UI.confetti(true); UI.sound('badge');
         UI.toast('يوم كامل! كل العادات اتعملت 🎉', 'gold', '☀️');
