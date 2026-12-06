@@ -159,6 +159,41 @@
     };
   }
 
+  /* ---------------- المواسم ---------------- */
+  function seasonInfo(date) {
+    const d = date || new Date();
+    const md = (d.getMonth() + 1) * 100 + d.getDate();
+    const list = DATA.SEASONS || [];
+    const season = list.find(s => {
+      const a = s.start[0] * 100 + s.start[1], b = s.end[0] * 100 + s.end[1];
+      return a <= b ? (md >= a && md <= b) : (md >= a || md <= b);
+    }) || list[0];
+    if (!season) return { id: 'none', name: '—', icon: '📅', days: 0, perfect: 0, left: 0, total: 0, pct: 0, elapsedPct: 0, startKey: today(), endKey: today() };
+    const a = season.start[0] * 100 + season.start[1];
+    const startYear = md >= a ? d.getFullYear() : d.getFullYear() - 1;
+    const start = new Date(startYear, season.start[0] - 1, season.start[1]);
+    const endYear = (season.end[0] * 100 + season.end[1]) >= a ? startYear : startYear + 1;
+    const end = new Date(endYear, season.end[0] - 1, season.end[1]);
+    const startKey = dkey(start), endKey = dkey(end), nowKey = dkey(d);
+    let days = 0;
+    Object.keys(state.log).forEach(k => {
+      if (k < startKey || k > endKey) return;
+      const row = state.log[k] || {};
+      if (Object.keys(row).some(h => row[h] > 0)) days++;
+    });
+    const perfect = Object.keys(state.bonuses || {}).filter(k => k >= startKey && k <= endKey).length;
+    const total = Math.max(1, diffDays(startKey, endKey) + 1);
+    const gone = Math.min(total, Math.max(0, diffDays(startKey, nowKey) + 1));
+    return {
+      id: season.id, name: season.name, icon: season.icon,
+      days, perfect, total,
+      left: Math.max(0, diffDays(nowKey, endKey)),
+      pct: Math.min(1, days / total),
+      elapsedPct: Math.min(100, Math.round((gone / total) * 100)),
+      startKey, endKey
+    };
+  }
+
   /* ---------------- stats ---------------- */
   function computeStats() {
     let totalDone = 0, activeSet = {}, best = 0;
@@ -202,7 +237,8 @@
       weekendPerfect: state.counters.weekendPerfect || 0,
       shieldsUsed: state.counters.shieldsUsed || 0,
       personalCompleted: state.counters.personalCompleted || 0,
-      perfectWeeks: countPerfectWeeks()
+      perfectWeeks: countPerfectWeeks(),
+      seasonDays: (function () { try { return seasonInfo().days; } catch (e) { return 0; } })()
     };
   }
 
@@ -845,7 +881,7 @@
     backupStatus, markBackup, snoozeBackup, challengeProgress, submitOwnScore,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
-    personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
+    seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
     exportJSON, exportCSV, importJSON, importCSV, decodeCSVBytes, reset
   };
 })();
