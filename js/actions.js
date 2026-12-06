@@ -474,6 +474,8 @@
     a.download = 'aadati-backup-' + S.today() + '.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    S.markBackup();
+    App.render();
     UI.toast('اتعملت النسخة الاحتياطية', 'good', '💾');
   };
 
@@ -832,6 +834,8 @@
           </div>
           <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
       }
+    } else if (a === 'backup-snooze') {
+      S.snoozeBackup(); App.render(); return;
     } else if (a === 'week-review') {
       UI.weekReview();
     } else if (a === 'pc-start') {
