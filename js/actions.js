@@ -473,14 +473,15 @@
       fr.onload = () => {
         try {
           const buf = new Uint8Array(fr.result);
-          let enc = 'utf-8';
-          if (buf[0] === 0xFF && buf[1] === 0xFE) enc = 'utf-16le';
-          else if (buf[0] === 0xFE && buf[1] === 0xFF) enc = 'utf-16be';
-          const res = S.importCSV(new TextDecoder(enc).decode(buf));
+          const decoded = S.decodeCSVBytes(buf);
+          const res = S.importCSV(decoded.text);
           App.render();
+          const encName = decoded.encoding === 'windows-1256' ? 'Windows-1256 (إكسل عربي قديم)'
+            : decoded.encoding === 'utf-16le' || decoded.encoding === 'utf-16be' ? 'UTF-16' : 'UTF-8';
           UI.modal(`<h3>تم استيراد السجل</h3>
             <p class="msub">اتضاف ${num(res.added)} صف لسجلك${res.skipped ? ' · اتجاهل ' + num(res.skipped) + ' صف' : ''}.</p>
             ${res.unknown.length ? `<p class="msub">عادات مش موجودة في التطبيق (اتجاهلت): ${res.unknown.slice(0, 5).map(esc).join('، ')}</p>` : ''}
+            <p class="msub">ترميز الملف: ${encName}.</p>
             <p class="msub">الملف بيضيف السجل بس — النقاط والمستوى مش بيتحسبوا من جديد.</p>
             <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
         } catch (e) {
