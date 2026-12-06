@@ -174,6 +174,64 @@
       }).join('');
     }
 
+    // تحدي شخصي (self challenge)
+    let pcCard = '';
+    const pcActive = S.personalActive();
+    const pcAny = st.personal;
+    const activeHabits = st.habits.filter(h => !h.archivedAt);
+    if (pcActive) {
+      const pr = S.personalProgress(pcActive);
+      const ph = S.habitById(pcActive.habitId);
+      const canCheck = ph && !ph.archivedAt && !pr.doneToday;
+      pcCard = `<section class="section">
+        <div class="card" style="background:radial-gradient(120% 120% at 100% 0%, var(--brand-soft), transparent 55%),linear-gradient(160deg,var(--card-3),var(--card))">
+          <div class="section-head" style="margin-bottom:10px"><h2>🎯 تحدي شخصي · ${num(pr.days)} يوم</h2><span class="hint">باقي ${num(pr.left)} يوم</span></div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="ring-wrap" style="width:58px;height:58px">${ring(pr.pct, 58, 6)}<div class="ring-txt"><b style="font-size:13px">${num(pct(pr.pct))}%</b></div></div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:14px;font-weight:800">${esc(pr.icon)} ${esc(pr.habitName)}</div>
+              <div class="card-sub">أكملت ${num(pr.done)} من ${num(pr.days)} يوم · بينتهي ${fmtDate(pr.endDate)}</div>
+              <div class="mini-bar" style="margin-top:8px"><i style="width:${Math.max(2, pct(pr.pct))}%"></i></div>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:12px">
+            ${pr.doneToday ? '<button class="btn sm" disabled>✓ اتحسب النهارده</button>'
+              : canCheck ? '<button class="btn sm primary" data-act="pc-check">✓ خلّصت النهارده</button>' : ''}
+            <button class="btn sm ghost" data-act="pc-end">إنهاء</button>
+          </div>
+        </div>
+      </section>`;
+    } else if (pcAny && (pcAny.status === 'done' || pcAny.status === 'failed')) {
+      const pr = S.personalProgress(pcAny);
+      const ok = pcAny.status === 'done';
+      pcCard = `<section class="section">
+        <div class="card" style="text-align:center">
+          <div style="font-size:28px">${ok ? '🎉' : '⏳'}</div>
+          <div style="font-size:14.5px;font-weight:900;margin-top:4px">${ok
+            ? `خلصت التحدي الشخصي · ${num(pr.days)} يوم على ${esc(pr.habitName)}`
+            : `التحدي الشخصي انتهى — ${esc(pr.habitName)}: ${num(pr.done)} من ${num(pr.days)} يوم`}</div>
+          <div class="card-sub" style="margin-top:4px">${ok
+            ? `${num(pr.done)} يوم كامل من ${num(pr.days)} — +${num(D.PERSONAL_BONUS.xp)} نقطة و +${num(D.PERSONAL_BONUS.coins)} عملة`
+            : 'مفيش مشكلة، كل محاولة بتقرّبك. ابدأ تحدي جديد بمدة أقصر.'}</div>
+          <div class="btn-row" style="margin-top:12px;justify-content:center">
+            <button class="btn sm primary" data-act="pc-start">تحدي جديد</button>
+            <button class="btn sm ghost" data-act="pc-dismiss">تم</button>
+          </div>
+        </div>
+      </section>`;
+    } else if (activeHabits.length) {
+      pcCard = `<section class="section">
+        <div class="card" style="display:flex;align-items:center;gap:12px">
+          <div style="font-size:24px">🎯</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13.5px;font-weight:800">تحدي شخصي</div>
+            <div class="card-sub">اختار عادة والتزم بيها كل يوم — ٧ أو ٢١ أو ٣٠ يوم</div>
+          </div>
+          <button class="btn sm" data-act="pc-start">ابدأ</button>
+        </div>
+      </section>`;
+    }
+
     return `
       <section class="hero">
         <div class="hero-top">
@@ -192,6 +250,8 @@
       </section>
 
       <div class="datestrip" role="tablist" aria-label="أيام الأسبوع">${strip}</div>
+
+      ${isToday ? pcCard : ''}
 
       <section class="section">
         <div class="section-head"><h2>عادات ${isToday ? 'النهارده' : 'هذا اليوم'}</h2><span class="hint">${num(habits.length)} عادة</span></div>
