@@ -3875,7 +3875,7 @@ window.DATA = (function () {
       const date = S.today();
       const todo = S.state.habits.filter(h => !h.archivedAt && S.scheduledOn(h, date) && !['done', 'shielded', 'skipped'].includes(S.statusOn(date, h)));
       if (!todo.length) { UI.toast('مفيش حاجة فاضلة النهارده 👌', 'good', '✅'); App.render(); return; }
-      UI.confirm('تعلّم على الكل؟', `هيتعلّم ${todo.length === 1 ? 'عادة واحدة' : todo.length === 2 ? 'عادتين' : num(todo.length) + (todo.length >= 3 && todo.length <= 10 ? ' عادات' : ' عادة')} متبقية النهارده. تقدر ترجع أي واحدة لوحدها بعد كده.`, 'علّم الكل', false, () => {
+      UI.confirm('تعلّم على الكل؟', `هيتعلّم ${todo.length === 1 ? 'عادة واحدة' : todo.length === 2 ? 'عادتين' : num(todo.length) + (todo.length >= 3 && todo.length <= 10 ? ' عادات' : ' عادة')} النهارده — كل اللي لسه مااتعملش. وترجع أي واحدة لوحدها بعد كده.`, 'علّم الكل', false, () => {
         const before = S.daySnapshot(date);
         let n = 0;
         todo.forEach(h => {
