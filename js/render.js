@@ -253,6 +253,18 @@
 
       ${isToday ? pcCard : ''}
 
+      ${isToday && S.backupStatus().show ? `<section class="section">
+        <div class="card" style="display:flex;align-items:center;gap:10px">
+          <div style="font-size:22px">💾</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13.5px;font-weight:800">خد نسخة احتياطية</div>
+            <div class="card-sub">${(() => { const b = S.backupStatus(); return b.never ? 'بياناتك محفوظة على جهازك بس — نزّل ملف واحفظه في مكان آمن.' : 'آخر نسخة كانت قبل ' + num(b.days) + ' يوم. خد نسخة جديدة.'; })()}</div>
+          </div>
+          <button class="btn sm primary" data-act="export">حفظ</button>
+          <button class="icon-btn" data-act="backup-snooze" aria-label="تأجيل التنبيه">✕</button>
+        </div>
+      </section>` : ''}
+
       <section class="section">
         <div class="section-head"><h2>عادات ${isToday ? 'النهارده' : 'هذا اليوم'}</h2><span class="hint">${num(habits.length)} عادة</span></div>
         ${list}
@@ -779,7 +791,7 @@
             <span class="arrow">›</span>
           </button>
           <button class="sec-item" data-act="export">
-            <span class="si">💾</span><span class="st"><b>تصدير نسخة احتياطية</b><span>ملف JSON فيه كل بياناتك</span></span><span class="arrow">›</span>
+            <span class="si">💾</span><span class="st"><b>تصدير نسخة احتياطية</b><span>${(() => { const b = S.backupStatus(); return b.never ? 'لسه معملتش نسخة — بياناتك على جهازك بس' : (b.days === 0 ? 'آخر نسخة النهارده' : 'آخر نسخة قبل ' + num(b.days) + ' يوم'); })()}</span></span><span class="arrow">›</span>
           </button>
           <button class="sec-item" data-act="export-csv">
             <span class="si">📄</span><span class="st"><b>تصدير CSV</b><span>سجل كل عادة يوم بيوم — يفتح في إكسل وشيتس</span></span><span class="arrow">›</span>
