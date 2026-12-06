@@ -139,6 +139,29 @@
     });
   };
 
+  UI.dayCompleteMoment = function () {
+    const s = S.computeStats();
+    UI.confetti(true); UI.sound('badge'); UI.haptic([16, 70, 16]);
+    UI.modal(`<h3>يوم كامل 🎉</h3>
+      <p class="msub">كل عادات النهارده اتعملت. ده اليوم المثالي رقم ${num(s.perfectDays)} ليك — والسلاسل بتتبني من أيام زي ده.</p>
+      <div class="btn-row">
+        <button class="btn primary" id="dc-share" style="flex:1">شارك إنجازك</button>
+        <button class="btn" id="dc-chal" style="flex:1">تحدَّ صديق</button>
+      </div>
+      <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`, {
+      onOpen() {
+        document.getElementById('dc-share').addEventListener('click', () => {
+          UI.close();
+          setTimeout(() => UI.shareImage(() => window.ShareCard.draw(), 'aadati-' + S.today() + '.png', 'يوم كامل', 'بطاقة يومك الكامل — ابعتها لصاحبك أو في الستوري.'), 150);
+        });
+        document.getElementById('dc-chal').addEventListener('click', () => {
+          UI.close(); App.go('#/challenge'); App.render();
+          UI.toast('اختار العادة وابعت اللينك لصاحبك', 'good', '🤝');
+        });
+      }
+    });
+  };
+
   UI.confirm = function (title, msg, okLabel, danger, cb) {
     UI.modal(`<h3>${esc(title)}</h3><p class="msub">${esc(msg)}</p>
       <div class="modal-actions">
@@ -153,7 +176,7 @@
     const h = habit || {};
     const isEdit = !!habit;
     const icons = D.ICONS.map(i => `<button type="button" data-hicon="${i}" class="${(h.icon || '⭐') === i ? 'on' : ''}">${i}</button>`).join('');
-    const colors = D.COLORS.map(c => `<button type="button" class="swatch ${(h.color || D.COLORS[0]) === c ? 'on' : ''}" data-hcolor="${c}" style="background:${c}" aria-label="لون"></button>`).join('');
+    const colors = D.COLORS.map(c => `<button type="button" class="swatch ${(h.color || D.COLORS[0]) === c ? 'on' : ''}" data-hcolor="${c}" aria-label="لون"><i style="background:${c}"></i></button>`).join('');
     const dayChips = S.DAY_NAMES.map((d, i) => {
       const on = (!h.days || h.days === 'all') ? true : h.days.indexOf(i) !== -1;
       return `<button type="button" class="chip sm ${on ? 'on' : ''}" data-hday="${i}">${S.DAY_SHORT[i]}</button>`;
@@ -890,8 +913,8 @@
         setTimeout(() => UI.firstDoneMoment(), 950);
       }
       if (res.perfect) {
-        UI.confetti(true); UI.sound('badge');
-        UI.toast('يوم كامل! كل العادات اتعملت 🎉', 'gold', '☀️');
+        if (date === S.today()) { setTimeout(() => UI.dayCompleteMoment(), 650); }
+        else { UI.confetti(true); UI.sound('badge'); UI.toast('يوم كامل! كل العادات اتعملت 🎉', 'gold', '☀️'); }
       }
       if (res.leveled) { UI.toast(`وصلت للمستوى ${num(res.level)} — ${res.level.title}`, 'gold', '⭐'); UI.confetti(true); }
       if (res.badges && res.badges.length) {
