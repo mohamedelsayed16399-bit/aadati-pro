@@ -477,6 +477,27 @@
     };
   }
 
+  // هدف أسبوعي اختياري لكل عادة (مثلا 3 مرات في الأسبوع). مفيش هدف = مفيش أي تغيير في الحساب.
+  // ده عرض إضافي بس: السلاسل والنسب القديمة ما بتتأثرش.
+  function weeklyGoalOf(habit) {
+    const g = habit && Number(habit.weeklyGoal);
+    return g >= 1 && g <= 7 ? Math.floor(g) : 0;
+  }
+  function weeklyProgress(habit, offset) {
+    const goal = weeklyGoalOf(habit);
+    if (!goal) return null;
+    const r = weekRange(offset || 0);
+    const start = parseKey(r.start);
+    let done = 0;
+    for (let i = 0; i < 7; i++) {
+      const k = dkey(addDays(start, i));
+      if (k > today()) break;
+      const st = statusOn(k, habit);
+      if (st === 'done' || st === 'shielded') done++;
+    }
+    return { done: done, goal: goal, met: done >= goal };
+  }
+
   function weekRange(offset) {
     // week starts Saturday
     const now = new Date();
@@ -561,6 +582,8 @@
       archivedAt: null,
       order: state.habits.length
     };
+    const wg = parseInt(data.weeklyGoal, 10);
+    if (wg >= 1 && wg <= 7) h.weeklyGoal = wg;
     state.habits.push(h);
     save();
     return h;
@@ -974,6 +997,7 @@
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
     toggle, skip, daySnapshot, restoreSnapshot, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
     backupStatus, markBackup, snoozeBackup, challengeProgress, submitOwnScore,
+    weeklyGoalOf, weeklyProgress,
     addHabit, updateHabit, deleteHabit, archiveHabit, habitSnapshot, restoreHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
     seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
