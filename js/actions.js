@@ -378,6 +378,34 @@
     });
   };
 
+  /* ---------------- مراجعة الأسبوع اللي فات ---------------- */
+  UI.weekReview = function (lw) {
+    lw = lw || S.lastWeekSummary();
+    const dayTxt = k => { const p = S.parseKey(k); return p.getDate() + '/' + (p.getMonth() + 1); };
+    const p = Math.round(lw.pct * 100);
+    const verdict = lw.pct >= 0.8 ? 'أسبوع قوي 👏 كمّل بنفس الإيقاع.'
+      : lw.pct >= 0.5 ? 'أسبوع كويس. عادة واحدة بس لو ثبّتّها الأسبوع ده، هتفرق كتير.'
+      : 'أسبوع خفيف، وده عادي. الأسبوع الجديد فرصة تبدأ بعادة واحدة صغيرة.';
+    const line = r => r ? `${r.icon} ${esc(r.name)} — ${num(Math.round(r.pct * 100))}%` : 'لسه مفيش بيانات كفاية';
+    UI.modal(`<h3>مراجعة الأسبوع اللي فات</h3>
+      <p class="msub">${dayTxt(lw.start)} → ${dayTxt(lw.end)} · ${num(lw.habitCount)} ${lw.habitCount === 1 ? 'عادة' : 'عادات'}</p>
+      <div style="text-align:center;margin:10px 0 12px">
+        <div style="font-size:34px;font-weight:900;line-height:1">${num(p)}%</div>
+        <div class="card-sub">${num(lw.done)} من ${num(lw.total)} إنجاز</div>
+      </div>
+      <div class="mini-bar" style="margin-bottom:14px"><i style="width:${Math.max(2, p)}%"></i></div>
+      <div class="sec-list">
+        <div class="sec-item"><span class="si">☀️</span><span class="st"><b>${num(lw.perfect)} ${lw.perfect === 1 ? 'يوم مثالي' : 'أيام كاملة'}</b><span>أفضل يوم: ${esc(lw.bestDayName || '—')}</span></span></div>
+        <div class="sec-item"><span class="si">🏆</span><span class="st"><b>أقوى عادة</b><span>${line(lw.top)}</span></span></div>
+        <div class="sec-item"><span class="si">🎯</span><span class="st"><b>محتاجة تركيز</b><span>${line(lw.weak)}</span></span></div>
+      </div>
+      <p class="msub" style="margin-top:12px">${esc(verdict)}</p>
+      <div class="modal-actions">
+        <button class="btn" data-act="share-week">📸 صورة الأسبوع</button>
+        <button class="btn primary" data-close="1">يلا نبدأ الأسبوع</button>
+      </div>`);
+  };
+
   /* ---------------- export / import ---------------- */
   /* ---------------- تحدي شخصي (self challenge) ---------------- */
   UI.personalStart = function () {
@@ -804,6 +832,8 @@
           </div>
           <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
       }
+    } else if (a === 'week-review') {
+      UI.weekReview();
     } else if (a === 'pc-start') {
       UI.personalStart();
     } else if (a === 'pc-check') {
