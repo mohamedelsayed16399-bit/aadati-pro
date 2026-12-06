@@ -453,6 +453,29 @@
     const delta = Math.round((wk.pct - lw.pct) * 100);
     const deltaTxt = lw.total === 0 ? 'أول أسبوع ليك' : (delta > 0 ? `+${num(delta)}% عن الأسبوع اللي فات` : delta < 0 ? `${num(delta)}% عن الأسبوع اللي فات` : 'زي الأسبوع اللي فات');
     const bestDayName = wk.bestDay ? S.DAY_NAMES[S.parseKey(wk.bestDay).getDay()] : '—';
+
+    // مقارنة الأسبوع الحالي باللي فات — نفس المقاييس جنب بعض
+    const hasLast = lw.total > 0;
+    const deltaChip = (label, diff, suffix) => {
+      const up = diff > 0, flat = diff === 0;
+      const color = flat ? 'var(--muted)' : up ? 'var(--brand)' : '#ff8a65';
+      const arrow = flat ? '•' : up ? '▲' : '▼';
+      const val = `${up ? '+' : ''}${num(diff)}${suffix || ''}`;
+      return `<div style="background:var(--card-3);border:1px solid ${flat ? 'var(--line)' : (up ? 'rgba(31,208,166,.35)' : 'rgba(255,138,101,.35)')};border-radius:12px;padding:7px 4px;text-align:center">
+        <div style="font-size:10px;color:var(--muted);font-weight:700;white-space:nowrap">${label}</div>
+        <div style="font-size:12.5px;font-weight:800;color:${color};margin-top:3px;white-space:nowrap">${arrow} ${flat ? 'ثابت' : val}</div>
+      </div>`;
+    };
+    const compareRows = `
+      <div style="margin-top:12px">
+        <div class="wd"><span class="wd-l" style="width:62px;white-space:nowrap">الأسبوع ده</span><span class="wd-b"><i style="width:${Math.max(2, pct(wk.pct))}%"></i></span><span class="wd-n">${num(pct(wk.pct))}%</span></div>
+        <div class="wd"><span class="wd-l" style="width:62px;white-space:nowrap">اللي فات</span><span class="wd-b"><i style="width:${Math.max(2, pct(lw.pct))}%;background:rgba(255,255,255,.28)"></i></span><span class="wd-n">${num(pct(lw.pct))}%</span></div>
+      </div>
+      ${hasLast ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">
+        ${deltaChip('نسبة الإنجاز', Math.round((wk.pct - lw.pct) * 100), '%')}
+        ${deltaChip('عادات مكتملة', wk.done - lw.done, '')}
+        ${deltaChip('أيام كاملة', wk.perfect - lw.perfect, '')}
+      </div>` : '<div class="card-sub" style="margin-top:8px">مفيش أسبوع سابق للمقارنة — من الأسبوع الجاي هتشوف مقارنة.</div>'}`;
     const review = wk.total === 0
       ? 'لسه مفيش تسجيل الأسبوع ده. ابدأ النهارده وارجع هنا آخر الأسبوع.'
       : wk.pct >= 0.9 ? 'أسبوع ممتاز! ثبّت على نفس الإيقاع.'
@@ -472,6 +495,7 @@
             </div>
             <div style="text-align:center"><b style="font-size:16px">${num(wk.perfect)}</b><div class="card-sub">${wk.perfect === 1 ? 'يوم كامل' : 'أيام كاملة'}</div></div>
           </div>
+          ${compareRows}
           <div class="card-sub" style="margin-top:10px;line-height:1.6">أفضل يوم: <b>${esc(bestDayName)}</b> · ${esc(review)}</div>
           <div class="btn-row" style="margin-top:12px">
             <button class="btn sm" data-act="week-review">📊 مراجعة الأسبوع اللي فات</button>
