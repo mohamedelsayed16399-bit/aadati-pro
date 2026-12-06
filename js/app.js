@@ -183,6 +183,9 @@
     S.load();
     App.applyTheme();
 
+    // تحدي شخصي: يقفل التحدي لو مدته خلصت
+    try { S.personalSync(); } catch (e) {}
+
     // first-run shield repair
     const used = S.autoShield();
     if (used.length) {
