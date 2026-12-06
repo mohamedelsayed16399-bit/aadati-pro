@@ -10,6 +10,17 @@
     return S.state.profile.digits === 'arabic' ? s.replace(/[0-9]/g, d => AR[+d]) : s;
   };
   const FONT = '"Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+  // رابط التطبيق في آخر البطاقة — اللي يشوف الصورة يقدر يفتح التطبيق
+  const APP_URL = 'mohamedelsayed16399-bit.github.io/aadati-pro';
+  function drawUrl(ctx, W, y) {
+    ctx.save();
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(127,240,211,.70)';
+    ctx.font = '700 26px ' + FONT;
+    ctx.fillText(APP_URL, W / 2, y);
+    ctx.restore();
+  }
   const dayWord = n => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n <= 10 ? 'أيام' : 'يوم');
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -156,6 +167,7 @@
     ctx.fillStyle = 'rgba(255,255,255,.34)';
     ctx.font = '600 27px ' + FONT;
     ctx.fillText('عاداتي — عاداتك على جهازك، بدون حساب', W / 2, 1276);
+    drawUrl(ctx, W, 1318);
 
     return c;
   }
@@ -333,6 +345,7 @@
     ctx.fillStyle = 'rgba(255,255,255,.34)';
     ctx.font = '600 27px ' + FONT;
     ctx.fillText('عاداتي — عاداتك على جهازك، بدون حساب', W / 2, 1300);
+    drawUrl(ctx, W, 1334);
 
     return c;
   }
@@ -449,6 +462,7 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(255,255,255,.34)'; ctx.font = '600 27px ' + FONT;
     ctx.fillText('عاداتي — عاداتك على جهازك، بدون حساب', W / 2, 1300);
+    drawUrl(ctx, W, 1334);
     return c;
   }
 
@@ -572,6 +586,7 @@
     ctx.fillStyle = 'rgba(255,255,255,.34)';
     ctx.font = '600 27px ' + FONT;
     ctx.fillText('عاداتي — عاداتك على جهازك، بدون حساب', W / 2, 1288);
+    drawUrl(ctx, W, 1326);
 
     return canvas;
   }
