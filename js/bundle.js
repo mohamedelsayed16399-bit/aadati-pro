@@ -141,7 +141,8 @@ window.DATA = (function () {
       v: 1,
       profile: {
         name: '', createdAt: today(), theme: 'dark', digits: 'western', sound: true,
-        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6, lastReview: '', lastBackup: '', backupSnooze: ''
+        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6, lastReview: '', lastBackup: '', backupSnooze: '',
+        quiet: true, quietFrom: '23:00', quietTo: '07:00'
       },
       habits: [],
       log: {},
@@ -2354,6 +2355,17 @@ window.DATA = (function () {
             <input class="input" id="set-reminder" type="time" value="${p.reminderTime}" style="width:120px;flex:none" />
           </div>
           <div class="switchrow">
+            <div class="txt"><b>ساعات هادية</b><span>مفيش تنبيهات في الفترة دي (بالليل)</span></div>
+            <button class="switch ${p.quiet ? 'on' : ''}" data-toggle="quiet" aria-label="ساعات هادية" aria-pressed="${p.quiet}"><i></i></button>
+          </div>
+          ${p.quiet ? `<div class="switchrow">
+            <div class="txt"><b>من — لـ</b><span>التنبيهات بتتوقف في الفترة دي</span></div>
+            <div style="display:flex;gap:8px;flex:none">
+              <input class="input" id="set-quiet-from" type="time" value="${p.quietFrom || '23:00'}" style="width:104px" aria-label="من" />
+              <input class="input" id="set-quiet-to" type="time" value="${p.quietTo || '07:00'}" style="width:104px" aria-label="لـ" />
+            </div>
+          </div>` : ''}
+          <div class="switchrow">
             <div class="txt"><b>الأصوات</b><span>نغمة قصيرة عند إتمام عادة</span></div>
             <button class="switch ${p.sound ? 'on' : ''}" data-toggle="sound" aria-label="الأصوات" aria-pressed="${p.sound}"><i></i></button>
           </div>
@@ -3463,6 +3475,8 @@ window.DATA = (function () {
     const t = e.target;
     if (t.id === 'set-name') { S.state.profile.name = t.value.trim().slice(0, 30); S.save(); App.render(); }
     if (t.id === 'set-reminder') { S.state.profile.reminderTime = t.value || '20:00'; S.save(); UI.toast('اتحفظ وقت التذكير', 'good', '⏰'); }
+    if (t.id === 'set-quiet-from') { S.state.profile.quietFrom = t.value || '23:00'; S.save(); UI.toast('اتحفظت بداية الساعات الهادية', 'good', '🌙'); }
+    if (t.id === 'set-quiet-to') { S.state.profile.quietTo = t.value || '07:00'; S.save(); UI.toast('اتحفظت نهاية الساعات الهادية', 'good', '☀️'); }
   });
 
   document.addEventListener('keydown', function (e) {
@@ -3613,11 +3627,21 @@ window.DATA = (function () {
     UI.toast(title + ' — ' + body, '', '🔔');
   }
 
+  function inQuietHours(p, hhmm) {
+    if (!p || !p.quiet) return false;
+    const from = p.quietFrom || '23:00';
+    const to = p.quietTo || '07:00';
+    if (from === to) return false;
+    return from < to ? (hhmm >= from && hhmm < to) : (hhmm >= from || hhmm < to);
+  }
+
   function checkReminders(force) {
     const st = S.state, p = st.profile;
     if (!p.reminders) return;
     const now = new Date();
     const hhmm = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    // ساعات هادية: مفيش تنبيهات، ومنعلّمش حاجة كمقروءة عشان تشتغل بعد الفترة
+    if (!force && inQuietHours(p, hhmm)) return;
     const key = S.today();
     st.notified[key] = st.notified[key] || {};
     const seen = st.notified[key];
@@ -3743,6 +3767,8 @@ window.DATA = (function () {
     });
   }
 
+  App.inQuietHours = inQuietHours;
+  App.checkReminders = checkReminders;
   window.App = App;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
