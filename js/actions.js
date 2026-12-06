@@ -766,6 +766,17 @@
     const shareChal = closest('[data-share-chal]');
     if (shareChal) { UI.shareChallenge(shareChal.dataset.shareChal); return; }
 
+    const submitOwn = closest('[data-submit-own]');
+    if (submitOwn) {
+      const res = S.submitOwnScore(submitOwn.dataset.submitOwn);
+      if (!res) return;
+      UI.sound('badge'); UI.haptic(15);
+      UI.toast(res.hasHabit ? `اتسجلت نتيجتك: ${num(res.done)} من ${num(res.days)} يوم` : 'العادة دي مش موجودة في قائمتك', res.hasHabit ? 'good' : '', '📨');
+      if (res.badges && res.badges.length) res.badges.forEach((b, i) => setTimeout(() => UI.toast(`وسم جديد: ${b.name}`, 'gold', b.icon), 300 * (i + 1)));
+      App.render();
+      return;
+    }
+
     const copyChal = closest('[data-copy-chal]');
     if (copyChal) {
       const c = UI.challengeById(copyChal.dataset.copyChal);
