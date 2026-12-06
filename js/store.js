@@ -22,7 +22,8 @@
       v: 1,
       profile: {
         name: '', createdAt: today(), theme: 'dark', digits: 'western', sound: true,
-        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6, lastReview: '', lastBackup: '', backupSnooze: ''
+        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6, lastReview: '', lastBackup: '', backupSnooze: '',
+        quiet: true, quietFrom: '23:00', quietTo: '07:00'
       },
       habits: [],
       log: {},
