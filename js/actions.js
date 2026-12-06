@@ -378,6 +378,42 @@
     });
   };
 
+  /* ---------------- تقويم الشهر (لتسجيل يوم فايت) ---------------- */
+  let calOffset = 0;
+  UI.calendar = function (offset) {
+    if (offset === undefined) offset = calOffset;
+    calOffset = offset;
+    const now = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+    const year = first.getFullYear(), month = first.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const lead = (first.getDay() + 1) % 7; // الأسبوع يبدأ السبت
+    const todayK = S.today();
+    const order = [6, 0, 1, 2, 3, 4, 5];
+    const head = order.map(i => `<div style="text-align:center;font-size:10.5px;color:var(--muted);font-weight:700">${S.DAY_SHORT[i]}</div>`).join('');
+    let cells = '';
+    for (let i = 0; i < lead; i++) cells += '<div></div>';
+    for (let d = 1; d <= daysInMonth; d++) {
+      const k = S.dkey(new Date(year, month, d));
+      const future = k > todayK;
+      const pr = S.dayProgress(k);
+      const full = pr.total > 0 && pr.done >= pr.total;
+      const part = !full && pr.done > 0;
+      const bg = future ? 'transparent' : full ? 'var(--brand)' : part ? 'var(--brand-soft)' : 'var(--card-3)';
+      const fg = full ? '#03231c' : future ? 'var(--muted)' : 'var(--text)';
+      cells += `<button ${future ? 'disabled' : ''} data-cal-day="${k}" aria-label="${num(d)}" style="height:36px;border-radius:10px;border:1px solid ${k === todayK ? 'var(--brand)' : 'transparent'};background:${bg};color:${fg};font-weight:800;font-size:12.5px;display:grid;place-items:center;opacity:${future ? 0.35 : 1}">${num(d)}</button>`;
+    }
+    UI.modal(`<h3>📅 ${S.MONTHS[month]} ${num(year)}</h3>
+      <p class="msub">دوس على أي يوم فات لتسجّل عادة نسيتها — النقاط والسلسلة بتتحسب على اليوم ده.</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px">
+        <button class="btn sm" data-cal-nav="-1">‹ السابق</button>
+        <button class="btn sm" data-cal-nav="1" ${offset >= 0 ? 'disabled' : ''}>التالي ›</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:6px">${head}</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px">${cells}</div>
+      <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
+  };
+
   /* ---------------- مراجعة الأسبوع اللي فات ---------------- */
   UI.weekReview = function (lw) {
     lw = lw || S.lastWeekSummary();
@@ -765,6 +801,17 @@
       return;
     }
 
+    const calNav = closest('[data-cal-nav]');
+    if (calNav) { UI.calendar(calOffset + Number(calNav.dataset.calNav)); return; }
+
+    const calDay = closest('[data-cal-day]');
+    if (calDay) {
+      UI.close();
+      App.opts.date = calDay.dataset.calDay;
+      App.render();
+      return;
+    }
+
     const day = closest('[data-day]');
     if (day) { App.opts.date = day.dataset.day; App.render(); return; }
 
@@ -893,6 +940,8 @@
           </div>
           <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
       }
+    } else if (a === 'calendar') {
+      UI.calendar(0);
     } else if (a === 'backup-snooze') {
       S.snoozeBackup(); App.render(); return;
     } else if (a === 'week-review') {
