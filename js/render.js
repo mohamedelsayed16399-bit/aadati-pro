@@ -908,13 +908,17 @@
     return `
       <section class="section" style="margin-top:8px">
         <div class="hero" style="text-align:center;padding:26px 18px">
-          <div style="font-size:48px">🌱</div>
+          <svg width="58" height="58" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto">
+            <path d="M12 21v-9" />
+            <path d="M12 12c0-4 3.2-7 8-7 0 4.8-3.2 7-8 7z" />
+            <path d="M12 15c-4 0-7-2.6-7-6.5 4.4 0 7 2.6 7 6.5z" />
+          </svg>
           <div class="title" style="font-size:24px;margin-top:8px">أهلًا بك في عاداتي</div>
           <div class="desc" style="margin-top:6px">تتبّع عاداتك، اكسب مستويات وأوسمة، وتحدّى أصحابك. كل ده على جهازك، بدون حساب.</div>
         </div>
       </section>
       <section class="section" style="margin-top:0">
-        <button class="btn primary block" style="padding:15px;font-size:15.5px" data-act="quick-start">ابدأ دلوقتي — عادة واحدة وبس</button>
+        <button class="btn primary block" style="padding:15px;font-size:15.5px" data-act="quick-start"><span style="display:inline-flex;align-items:center;justify-content:center;gap:9px">ابدأ دلوقتي — عادة واحدة وبس<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg></span></button>
         <div class="hintline" style="text-align:center;margin-top:8px">مش محتاج اسم ولا حساب. علّم على العادة النهارده وسلسلتك تبدأ.</div>
       </section>
       <section class="section">
