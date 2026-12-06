@@ -810,6 +810,12 @@
           <button class="sec-item" data-act="import">
             <span class="si">📥</span><span class="st"><b>استيراد نسخة</b><span>استرجع بياناتك من ملف</span></span><span class="arrow">›</span>
           </button>
+          <button class="sec-item" data-act="sync-export">
+            <span class="si">🔑</span><span class="st"><b>رمز المزامنة</b><span>انسخ بياناتك كلها كرمز نصي تنقله لجهاز تاني</span></span><span class="arrow">›</span>
+          </button>
+          <button class="sec-item" data-act="sync-import">
+            <span class="si">🔓</span><span class="st"><b>استعادة من رمز</b><span>الصق رمز المزامنة عشان ترجّع بياناتك هنا</span></span><span class="arrow">›</span>
+          </button>
           <button class="sec-item" data-act="demo">
             <span class="si">🧪</span><span class="st"><b>تجربة سريعة ببيانات تجريبية</b><span>تشوف الشكل الكامل قبل ما تبدأ</span></span><span class="arrow">›</span>
           </button>

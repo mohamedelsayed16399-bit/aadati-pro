@@ -2192,6 +2192,12 @@ window.DATA = (function () {
           <button class="sec-item" data-act="import">
             <span class="si">📥</span><span class="st"><b>استيراد نسخة</b><span>استرجع بياناتك من ملف</span></span><span class="arrow">›</span>
           </button>
+          <button class="sec-item" data-act="sync-export">
+            <span class="si">🔑</span><span class="st"><b>رمز المزامنة</b><span>انسخ بياناتك كلها كرمز نصي تنقله لجهاز تاني</span></span><span class="arrow">›</span>
+          </button>
+          <button class="sec-item" data-act="sync-import">
+            <span class="si">🔓</span><span class="st"><b>استعادة من رمز</b><span>الصق رمز المزامنة عشان ترجّع بياناتك هنا</span></span><span class="arrow">›</span>
+          </button>
           <button class="sec-item" data-act="demo">
             <span class="si">🧪</span><span class="st"><b>تجربة سريعة ببيانات تجريبية</b><span>تشوف الشكل الكامل قبل ما تبدأ</span></span><span class="arrow">›</span>
           </button>
@@ -2661,6 +2667,54 @@ window.DATA = (function () {
       </div>`);
   };
 
+  /* ---------------- sync code (رمز مزامنة بيد المستخدم) ---------------- */
+  UI.syncExport = function () {
+    let code;
+    try { code = 'AADATI1.' + window.Chal.encode({ t: 'sync', v: 1, d: JSON.parse(S.exportJSON()) }); }
+    catch (e) { UI.toast('تعذّر إنشاء الرمز', 'error', '🔑'); return; }
+    UI.modal(`
+      <h3>رمز المزامنة 🔑</h3>
+      <p class="msub">انسخ الرمز ده واحتفظ بيه. على الجهاز التاني افتح «استعادة من رمز» والصقه، وهترجع بياناتك زي ما هي. الرمز فيه كل بياناتك — ما تبعتهوش لحد.</p>
+      <div class="field"><label>الرمز</label>
+        <textarea class="input" id="sync-code" readonly rows="4" style="word-break:break-all">${esc(code)}</textarea></div>
+      <div class="btn-row"><button class="btn primary" id="sync-copy" style="flex:1">نسخ الرمز</button></div>
+      <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>
+    `, {
+      onOpen() {
+        $('#sync-copy').addEventListener('click', () => {
+          const inp = $('#sync-code'); inp.select();
+          if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => UI.toast('اتنسخ ✅', 'good', '📋')).catch(() => {});
+          else { try { document.execCommand('copy'); UI.toast('اتنسخ ✅', 'good', '📋'); } catch (e) {} }
+        });
+      }
+    });
+  };
+
+  UI.syncImport = function () {
+    UI.modal(`
+      <h3>استعادة من رمز 🔓</h3>
+      <p class="msub">الصق رمز المزامنة اللي نسخته من جهازك التاني. الاستعادة هتستبدل البيانات الحالية.</p>
+      <div class="field"><label>الرمز</label>
+        <textarea class="input" id="sync-in" rows="4" placeholder="AADATI1.…"></textarea></div>
+      <div class="btn-row"><button class="btn primary" id="sync-go" style="flex:1">استعادة البيانات</button></div>
+      <div class="modal-actions"><button class="btn block" data-close="1">إلغاء</button></div>
+    `, {
+      onOpen() {
+        $('#sync-go').addEventListener('click', () => {
+          const raw = ($('#sync-in').value || '').trim().replace(/^AADATI1\./, '');
+          const payload = window.Chal.decode(raw);
+          if (!payload || payload.t !== 'sync' || !payload.d) { UI.toast('الرمز مش صالح', 'error', '🔓'); return; }
+          try {
+            S.importJSON(JSON.stringify(payload.d));
+            UI.close();
+            UI.toast('اترجعت بياناتك ✅', 'good', '🔓');
+            App.render();
+          } catch (e) { UI.toast('الرمز مش صالح', 'error', '🔓'); }
+        });
+      }
+    });
+  };
+
   /* ---------------- export / import ---------------- */
   /* ---------------- تحدي شخصي (self challenge) ---------------- */
   UI.personalStart = function () {
@@ -3118,6 +3172,8 @@ window.DATA = (function () {
     else if (a === 'export-csv') UI.exportCSVFile();
     else if (a === 'import-csv') UI.importCSVFile();
     else if (a === 'import') UI.importFile();
+    else if (a === 'sync-export') UI.syncExport();
+    else if (a === 'sync-import') UI.syncImport();
     else if (a === 'demo') UI.confirm('بيانات تجريبية', 'هيتم مسح البيانات الحالية وتحميل 25 يوم تجريبي. متأكد؟', 'حمّل التجربة', true, UI.seedDemo);
     else if (a === 'reset') UI.confirm('مسح كل البيانات', 'هيتشال كل سجلّك وعاداتك وأوسمتك نهائيًا. الأفضل تصدّر نسخة احتياطية الأول.', 'امسح كل حاجة', true, () => {
       S.reset(); App.go('#/welcome'); App.render();
