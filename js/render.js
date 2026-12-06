@@ -618,8 +618,16 @@
             <div class="card-sub">${num(c.days)} يوم · بدأ ${fmtDate(c.start)}</div>
           </div>
         </div>
+        ${(() => {
+          const my = S.challengeProgress(c.habit, c.start);
+          return `<div style="margin-top:10px">
+            <div class="card-sub" style="display:flex;justify-content:space-between"><span>تقدّمك: ${num(my.done)} من ${num(c.days)} يوم</span><span>${my.habit ? '' : 'العادة مش في قائمتك'}</span></div>
+            <div class="mini-bar" style="margin-top:6px"><i style="width:${pct(Math.min(1, my.done / (c.days || 7)))}%"></i></div>
+          </div>`;
+        })()}
         <div class="btn-row" style="margin-top:12px">
           <button class="btn sm primary" data-share-chal="${c.id}">📤 ابعت التحدي</button>
+          <button class="btn sm" data-submit-own="${c.id}">📨 سجّل نتيجتك</button>
           <button class="btn sm" data-copy-chal="${c.id}">🔗 انسخ اللينك</button>
         </div>
         <div class="divider" style="margin:12px 0"></div>
