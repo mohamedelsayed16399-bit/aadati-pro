@@ -221,7 +221,16 @@
         if (isEdit) {
           $('#h-del').addEventListener('click', () => {
             UI.confirm('حذف العادة؟', 'هيتشال تاريخ العادة دي من كل الأيام. الأفضل تستخدم الأرشفة لو مش متأكد.', 'حذف نهائي', true, () => {
-              S.deleteHabit(habit.id); UI.toast('اتحذفت', 'error', '🗑️'); App.render();
+              const snap = S.habitSnapshot(habit.id);
+              S.deleteHabit(habit.id);
+              UI.toast('اتحذفت', 'error', '🗑️', {
+                label: 'تراجع',
+                onClick: () => {
+                  S.restoreHabit(snap); App.render();
+                  UI.toast(`رجعت: ${snap.habit.name}`, 'good', '↩️');
+                }
+              });
+              App.render();
             });
           });
         }
@@ -300,7 +309,16 @@
           } else UI.toast('مفيش دروع كفاية. تقدر تشتري درع من صفحة الإحصائيات.', 'error', '🛡️');
         });
         $('[data-qarch]').addEventListener('click', () => {
-          S.archiveHabit(id, true); UI.close(); UI.toast('اتأرشفت', '', '📦'); App.render();
+          const snap = S.habitSnapshot(id);
+          S.archiveHabit(id, true); UI.close();
+          UI.toast('اتأرشفت', '', '📦', {
+            label: 'تراجع',
+            onClick: () => {
+              S.restoreHabit(snap); App.render();
+              UI.toast('رجعت العادة', 'good', '↩️');
+            }
+          });
+          App.render();
         });
       }
     });
