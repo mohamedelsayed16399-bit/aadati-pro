@@ -116,6 +116,29 @@
     root.hidden = true; root.innerHTML = '';
     document.body.style.overflow = '';
   };
+  UI.firstDoneMoment = function () {
+    UI.confetti(true);
+    UI.modal(`<h3>أول عادة ✅ سلسلتك بدأت</h3>
+      <p class="msub">ده أول يوم في سلسلتك. عايز تفرح حد بيها؟</p>
+      <div class="btn-row">
+        <button class="btn primary" id="fd-share" style="flex:1">شارك سلسلتك</button>
+        <button class="btn" id="fd-chal" style="flex:1">تحدَّ صديق</button>
+      </div>
+      <div class="modal-actions"><button class="btn block" data-close="1">بعدين</button></div>`, {
+      onOpen() {
+        document.getElementById('fd-share').addEventListener('click', () => {
+          UI.close();
+          setTimeout(() => UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-week-' + S.today() + '.png', 'سلسلتك بدأت', 'صورة ملخص آخر ٧ أيام — ابعتها لصاحبك على واتساب أو في الستوري.'), 150);
+        });
+        document.getElementById('fd-chal').addEventListener('click', () => {
+          UI.close();
+          App.go('#/challenge'); App.render();
+          UI.toast('اختار العادة وابعت اللينك لصاحبك', 'good', '🤝');
+        });
+      }
+    });
+  };
+
   UI.confirm = function (title, msg, okLabel, danger, cb) {
     UI.modal(`<h3>${esc(title)}</h3><p class="msub">${esc(msg)}</p>
       <div class="modal-actions">
@@ -846,6 +869,7 @@
     const check = closest('[data-check]');
     if (check) {
       const id = check.dataset.check, date = check.dataset.date;
+      const hadAnyDone = Object.keys(S.state.log || {}).some(k => Object.values(S.state.log[k] || {}).some(v => v > 0));
       const before = S.daySnapshot(date);
       const undo = () => { S.restoreSnapshot(before); App.render(); UI.toast('اترجع التغيير', '', '↩️'); };
       const res = S.toggle(date, id);
@@ -860,6 +884,10 @@
       } else if (res.type === 'undone') {
         UI.sound('tap');
         UI.toast(`اتشالت: ${res.habit.name}`, '', '↩️', { label: 'تراجع', onClick: undo });
+      }
+      if (res.type === 'done' && !hadAnyDone && !S.state.profile.firstDoneAt) {
+        S.state.profile.firstDoneAt = date; S.save();
+        setTimeout(() => UI.firstDoneMoment(), 950);
       }
       if (res.perfect) {
         UI.confetti(true); UI.sound('badge');
@@ -1014,6 +1042,9 @@
     } else if (a === 'share-progress') {
       const s = S.computeStats();
       shareOrCopy(`أنا في المستوى ${s.level} في تطبيق عاداتي 🔥\n${s.totalDone} عادة مكتملة · أطول سلسلة ${s.bestStreak} يوم · ${s.perfectDays} يوم مثالي.\nجرّبه: ${window.Chal.base()}`, 'تقدّمي في عاداتي');
+    } else if (a === 'install-hide') {
+      S.state.profile.installHide = true; S.save(); UI.close(); App.render();
+      UI.toast('مش هتظهر تاني في شاشة اليوم', '', '👌');
     } else if (a === 'install') {
       if (window.__installPrompt) {
         window.__installPrompt.prompt();
@@ -1026,7 +1057,8 @@
             <div class="sec-item"><span class="si">🍎</span><span class="st"><b>آيفون (سفاري)</b><span>دوس على زر المشاركة ← «إضافة إلى الشاشة الرئيسية».</span></span></div>
             <div class="sec-item"><span class="si">💻</span><span class="st"><b>كمبيوتر</b><span>فيه أيقونة تثبيت في شريط العنوان.</span></span></div>
           </div>
-          <div class="modal-actions"><button class="btn block" data-close="1">تمام</button></div>`);
+          <div class="modal-actions"><button class="btn block" data-close="1">تمام</button>
+            <button class="btn ghost block" data-act="install-hide">متظهرش في شاشة اليوم</button></div>`);
       }
     } else if (a === 'calendar') {
       UI.calendar(0);
