@@ -242,7 +242,7 @@ html[data-theme="light"] .stat-pill{background:var(--card-2)}
 .btn.ghost{background:transparent}
 .btn.danger{background:var(--danger-soft);color:var(--danger);border-color:rgba(255,111,111,.3)}
 .btn.block{width:100%}
-.btn.sm{padding:8px 12px;font-size:12.5px;border-radius:11px;min-height:40px}
+.btn.sm{padding:9px 12px;font-size:12.5px;border-radius:11px;min-height:44px}
 .btn[disabled]{opacity:.5;pointer-events:none}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap}
 
