@@ -505,6 +505,26 @@
   }
 
   /* ---------------- CSV import ---------------- */
+  // يفكّ ترميز ملف CSV: UTF-8 (بـ/بدون BOM)، UTF-16، وWindows-1256 (إكسل العربي القديم)
+  function decodeCSVBytes(input) {
+    const b = input instanceof Uint8Array ? input : new Uint8Array(input || []);
+    const dec = enc => { try { return new TextDecoder(enc).decode(b); } catch (e) { return null; } };
+    if (b[0] === 0xFF && b[1] === 0xFE) { const t = dec('utf-16le'); if (t != null) return { text: t.replace(/^\ufeff/, ''), encoding: 'utf-16le' }; }
+    if (b[0] === 0xFE && b[1] === 0xFF) { const t = dec('utf-16be'); if (t != null) return { text: t.replace(/^\ufeff/, ''), encoding: 'utf-16be' }; }
+    const utf8 = dec('utf-8') || '';
+    const bad = (utf8.match(/\ufffd/g) || []).length;
+    if (!bad) return { text: utf8.replace(/^\ufeff/, ''), encoding: 'utf-8' };
+    const win = dec('windows-1256');
+    if (win != null) {
+      const badWin = (win.match(/\ufffd/g) || []).length;
+      const arabic = s => (s.match(/[\u0600-\u06FF]/g) || []).length;
+      if (badWin < bad || arabic(win) > arabic(utf8)) {
+        return { text: win.replace(/^\ufeff/, ''), encoding: 'windows-1256' };
+      }
+    }
+    return { text: utf8.replace(/^\ufeff/, ''), encoding: 'utf-8' };
+  }
+
   function detectDelim(src) {
     const firstLine = src.split(/\r?\n/)[0] || '';
     let best = ',', bestCount = 0;
@@ -542,6 +562,21 @@
     return rows.filter(r => r.some(x => String(x).trim() !== ''));
   }
 
+  // تواريخ إكسل بتختلف: ISO، أو 01/12/2026، أو 2026/12/01، وأحيانًا مع وقت
+  function normDate(raw) {
+    const s = String(raw == null ? '' : raw).trim().split(/[ T]/)[0];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    let m = s.match(/^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})$/);
+    if (m) return m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]);
+    m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
+    if (m) {
+      let y = +m[3]; if (y < 100) y += 2000;
+      const d = +m[1], mo = +m[2];
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return y + '-' + pad(mo) + '-' + pad(d);
+    }
+    return '';
+  }
+
   function importCSV(text) {
     const rows = parseCSV(text);
     if (!rows.length) throw new Error('الملف فاضي');
@@ -562,8 +597,8 @@
     const unknown = {};
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
-      const dk = String(r[idx.date] || '').trim();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) { skipped++; continue; }
+      const dk = normDate(r[idx.date]);
+      if (!dk) { skipped++; continue; }
       const name = String(r[idx.habit] || '').trim();
       const h = byName[name];
       if (!h) { unknown[name] = (unknown[name] || 0) + 1; skipped++; continue; }
@@ -729,6 +764,6 @@
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
     personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
-    exportJSON, exportCSV, importJSON, importCSV, reset
+    exportJSON, exportCSV, importJSON, importCSV, decodeCSVBytes, reset
   };
 })();
