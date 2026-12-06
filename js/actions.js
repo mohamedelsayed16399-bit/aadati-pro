@@ -40,14 +40,19 @@
   };
 
   /* ---------------- toast ---------------- */
-  UI.toast = function (msg, kind, icon) {
+  UI.toast = function (msg, kind, icon, action) {
     const root = $('#toasts');
     const el = document.createElement('div');
     el.className = 'toast ' + (kind || '');
-    el.innerHTML = `<span class="tic">${icon || (kind === 'gold' ? '🏅' : kind === 'good' ? '✅' : 'ℹ️')}</span><span>${esc(msg)}</span>`;
+    el.innerHTML = `<span class="tic">${icon || (kind === 'gold' ? '🏅' : kind === 'good' ? '✅' : 'ℹ️')}</span><span class="tx">${esc(msg)}</span>${action ? `<button class="toast-act" type="button">${esc(action.label)}</button>` : ''}`;
     root.appendChild(el);
     while (root.children.length > 3) { root.removeChild(root.firstElementChild); }
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, 2400);
+    if (action) {
+      const btn = el.querySelector('.toast-act');
+      if (btn) btn.addEventListener('click', () => { el.remove(); action.onClick(); });
+    }
+    const life = action ? 5200 : 2400;
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, life);
   };
 
   /* ---------------- confetti ---------------- */
@@ -778,11 +783,21 @@
     const check = closest('[data-check]');
     if (check) {
       const id = check.dataset.check, date = check.dataset.date;
+      const before = S.daySnapshot(date);
+      const undo = () => { S.restoreSnapshot(before); App.render(); UI.toast('اترجع التغيير', '', '↩️'); };
       const res = S.toggle(date, id);
       if (res.type === 'done' || res.type === 'partial') {
         UI.sound('done'); UI.haptic(18);
-        if (res.type === 'partial') UI.toast(`${num(res.count)} / ${num(res.target)} — كمّل`, '', '💧');
-      } else if (res.type === 'undone') { UI.sound('tap'); }
+        UI.toast(
+          res.type === 'partial' ? `${num(res.count)} / ${num(res.target)} — كمّل` : `اتسجّلت: ${res.habit.name}`,
+          res.type === 'partial' ? '' : 'good',
+          res.type === 'partial' ? '💧' : '✅',
+          { label: 'تراجع', onClick: undo }
+        );
+      } else if (res.type === 'undone') {
+        UI.sound('tap');
+        UI.toast(`اتشالت: ${res.habit.name}`, '', '↩️', { label: 'تراجع', onClick: undo });
+      }
       if (res.perfect) {
         UI.confetti(true); UI.sound('badge');
         UI.toast('يوم كامل! كل العادات اتعملت 🎉', 'gold', '☀️');
