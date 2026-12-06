@@ -1048,6 +1048,14 @@
     else if (a === 'import') UI.importFile();
     else if (a === 'sync-export') UI.syncExport();
     else if (a === 'sync-import') UI.syncImport();
+    else if (a === 'try-demo') {
+      const snap = S.stateSnapshot();
+      UI.seedDemo(null);
+      UI.toast('ده شكل التطبيق بعد أسبوعين من الاستخدام. معجبك؟', 'good', '👀', {
+        label: 'ابدأ من الصفر',
+        onClick: () => { S.restoreState(snap); App.go('#/welcome'); App.render(); }
+      });
+    }
     else if (a === 'demo') UI.confirm('بيانات تجريبية', 'هيتم مسح البيانات الحالية وتحميل 25 يوم تجريبي. متأكد؟', 'حمّل التجربة', true, () => {
       UI.seedDemo(S.stateSnapshot());
     });
