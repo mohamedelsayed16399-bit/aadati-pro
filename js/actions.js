@@ -1088,6 +1088,14 @@
       S.save();
       UI.shareChallenge(id);
       App.render();
+    } else if (a === 'quick-start') {
+      const st = S.state;
+      S.addHabit({ name: 'شرب ماء', icon: '💧', color: '#38bdf8', type: 'simple', target: 1, days: 'all', difficulty: 1 });
+      st.profile.onboarded = true;
+      S.save();
+      App.go('#/today');
+      App.render();
+      UI.toast('دوس على الدايرة ✅ جنب العادة عشان سلسلتك تبدأ', 'good', '🔥');
     } else if (a === 'finish-welcome') UI.finishWelcome(false);
     else if (a === 'skip-welcome') UI.finishWelcome(true);
   });
