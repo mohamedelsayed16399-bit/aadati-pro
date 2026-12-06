@@ -552,8 +552,9 @@
     const last = p.lastBackup || '';
     const days = last ? diffDays(last, today()) : -1;
     const logDays = Object.keys(state.log).length;
-    const snoozed = p.backupSnooze ? diffDays(p.backupSnooze, today()) < 7 : false;
-    const due = logDays >= 5 && (days < 0 ? true : days >= 30);
+    const snoozed = p.backupSnooze ? diffDays(p.backupSnooze, today()) < 3 : false;
+    // أول نسخة بعد يومين تسجيل، وبعدها كل أسبوعين
+    const due = logDays >= 2 && (days < 0 ? true : days >= 14);
     return { last: last, days: days, never: !last, logDays: logDays, due: due, snoozed: snoozed, show: due && !snoozed };
   }
   function markBackup() {
