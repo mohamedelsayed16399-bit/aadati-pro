@@ -924,6 +924,7 @@
         </div>
         <button class="btn primary block" style="margin-top:16px" data-act="finish-welcome">يلا نبدأ 🚀</button>
         <button class="btn ghost block" style="margin-top:8px" data-act="skip-welcome">ابدأ بدون عادات دلوقتي</button>
+        <button class="btn block" style="margin-top:8px" data-act="try-demo">👀 جرّب التطبيق الأول ببيانات تجريبية</button>
         <div class="footnote">مفيش تسجيل ولا بريد. بياناتك على جهازك بس.</div>
       </section>`;
   };
