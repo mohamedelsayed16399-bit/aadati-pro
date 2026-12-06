@@ -672,8 +672,8 @@ window.DATA = (function () {
     const days = last ? diffDays(last, today()) : -1;
     const logDays = Object.keys(state.log).length;
     const snoozed = p.backupSnooze ? diffDays(p.backupSnooze, today()) < 3 : false;
-    // أول نسخة بعد يومين تسجيل، وبعدها كل أسبوعين
-    const due = logDays >= 2 && (days < 0 ? true : days >= 14);
+    // أول نسخة بعد يومين تسجيل، وبعدها لو عدّى أسبوع
+    const due = logDays >= 2 && (days < 0 ? true : days >= 7);
     return { last: last, days: days, never: !last, logDays: logDays, due: due, snoozed: snoozed, show: due && !snoozed };
   }
   function markBackup() {
