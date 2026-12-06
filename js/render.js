@@ -267,6 +267,12 @@
         </div>
       </section>` : ''}
 
+      ${isToday && !S.backupStatus().show && st.habits.length ? `<div class="card-sub" style="display:flex;align-items:center;gap:8px;justify-content:center;margin:2px 0 10px;flex-wrap:wrap">
+        <span>💾 ${(() => { const b = S.backupStatus(); return b.never ? 'مفيش نسخة احتياطية لسه' : (b.days === 0 ? 'آخر نسخة النهارده' : 'آخر نسخة قبل ' + num(b.days) + ' يوم'); })()}</span>
+        <button class="btn sm" data-act="export">حفظ نسخة</button>
+        <button class="btn sm" data-act="import">استرجاع</button>
+      </div>` : ''}
+
       <section class="section">
         <div class="section-head"><h2>عادات ${isToday ? 'النهارده' : 'هذا اليوم'}</h2>
           <span class="hint" style="display:flex;align-items:center;gap:8px">${num(habits.length)} عادة
@@ -925,6 +931,7 @@
         <button class="btn primary block" style="margin-top:16px" data-act="finish-welcome">يلا نبدأ 🚀</button>
         <button class="btn ghost block" style="margin-top:8px" data-act="skip-welcome">ابدأ بدون عادات دلوقتي</button>
         <button class="btn block" style="margin-top:8px" data-act="try-demo">👀 جرّب التطبيق الأول ببيانات تجريبية</button>
+        <button class="btn block" style="margin-top:8px" data-act="import">📥 عندي نسخة احتياطية، استرجعها</button>
         <div class="footnote">مفيش تسجيل ولا بريد. بياناتك على جهازك بس.</div>
       </section>`;
   };
