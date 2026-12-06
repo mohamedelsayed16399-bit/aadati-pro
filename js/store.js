@@ -366,7 +366,7 @@
   function daySnapshot(dateStr) {
     return {
       date: dateStr,
-      xp: state.xp, coins: state.coins, coinsEarned: state.coinsEarned,
+      xp: state.xp, coins: state.coins, coinsEarned: state.coinsEarned, shields: state.shields || 0,
       row: state.log[dateStr] ? JSON.parse(JSON.stringify(state.log[dateStr])) : null,
       bonus: !!state.bonuses[dateStr],
       counters: Object.assign({}, state.counters),
@@ -381,6 +381,7 @@
   function restoreSnapshot(s) {
     if (!s || !s.date) return false;
     state.xp = s.xp; state.coins = s.coins; state.coinsEarned = s.coinsEarned;
+    if (typeof s.shields === 'number') state.shields = s.shields;
     if (s.row) state.log[s.date] = JSON.parse(JSON.stringify(s.row));
     else delete state.log[s.date];
     if (s.bonus) state.bonuses[s.date] = true; else delete state.bonuses[s.date];
