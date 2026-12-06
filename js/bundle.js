@@ -596,6 +596,27 @@ window.DATA = (function () {
     };
   }
 
+  // هدف أسبوعي اختياري لكل عادة (مثلا 3 مرات في الأسبوع). مفيش هدف = مفيش أي تغيير في الحساب.
+  // ده عرض إضافي بس: السلاسل والنسب القديمة ما بتتأثرش.
+  function weeklyGoalOf(habit) {
+    const g = habit && Number(habit.weeklyGoal);
+    return g >= 1 && g <= 7 ? Math.floor(g) : 0;
+  }
+  function weeklyProgress(habit, offset) {
+    const goal = weeklyGoalOf(habit);
+    if (!goal) return null;
+    const r = weekRange(offset || 0);
+    const start = parseKey(r.start);
+    let done = 0;
+    for (let i = 0; i < 7; i++) {
+      const k = dkey(addDays(start, i));
+      if (k > today()) break;
+      const st = statusOn(k, habit);
+      if (st === 'done' || st === 'shielded') done++;
+    }
+    return { done: done, goal: goal, met: done >= goal };
+  }
+
   function weekRange(offset) {
     // week starts Saturday
     const now = new Date();
@@ -680,6 +701,8 @@ window.DATA = (function () {
       archivedAt: null,
       order: state.habits.length
     };
+    const wg = parseInt(data.weeklyGoal, 10);
+    if (wg >= 1 && wg <= 7) h.weeklyGoal = wg;
     state.habits.push(h);
     save();
     return h;
@@ -1093,6 +1116,7 @@ window.DATA = (function () {
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
     toggle, skip, daySnapshot, restoreSnapshot, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
     backupStatus, markBackup, snoozeBackup, challengeProgress, submitOwnScore,
+    weeklyGoalOf, weeklyProgress,
     addHabit, updateHabit, deleteHabit, archiveHabit, habitSnapshot, restoreHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
     seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
@@ -1922,6 +1946,8 @@ window.DATA = (function () {
         if (skipped) metaBits.push('<span>تم التخطي بعذر</span>');
         if (stt === 'shielded') metaBits.push('<span>🛡️ محمي بالدرع</span>');
         if (h.reminder) metaBits.push(`<span>⏰ ${num(h.reminder)}</span>`);
+        const wp = S.weeklyProgress(h, 0);
+        if (wp) metaBits.push(`<span class="wk-goal" style="color:${wp.met ? 'var(--brand)' : 'var(--muted)'}">🎯 ${num(wp.done)}/${num(wp.goal)} الأسبوع ده${wp.met ? ' ✓' : ''}</span>`);
         return `<div class="habit ${done ? 'done' : ''} ${skipped ? 'skipped' : ''}" data-habit="${h.id}">
           <div class="habit-ico" style="background:${h.color}22;border-color:${h.color}44">${h.icon}</div>
           <div class="habit-main">
@@ -2862,6 +2888,12 @@ window.DATA = (function () {
           <button type="button" data-hdiff="3" class="${diff === 3 ? 'on' : ''}">صعب +${num(D.DIFFICULTY[3].xp)}</button>
         </div>
       </div>
+      <div class="field"><label for="h-wg">هدف أسبوعي (اختياري)</label>
+        <select class="input" id="h-wg">
+          <option value="0">من غير هدف</option>
+          ${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${S.weeklyGoalOf(h) === n ? 'selected' : ''}>${n} ${n === 1 ? 'مرة' : 'مرات'} في الأسبوع</option>`).join('')}
+        </select>
+        <p class="msub" style="margin-top:6px">بيظهر لك تقدّمك في الأسبوع. سلاسلك ونسبك ما بتتغيّرش.</p></div>
       <div class="field"><label for="h-rem">تذكير خاص (اختياري)</label>
         <input class="input" id="h-rem" type="time" value="${h.reminder || ''}" /></div>
       <div class="modal-actions">
@@ -2907,6 +2939,7 @@ window.DATA = (function () {
             unit: $('#h-unit') ? $('#h-unit').value.trim().slice(0, 12) : '',
             days: dayOn.length === 7 ? 'all' : dayOn,
             difficulty: hidden.diff,
+            weeklyGoal: parseInt($('#h-wg').value, 10) || 0,
             reminder: $('#h-rem').value || ''
           };
           if (isEdit) { S.updateHabit(habit.id, data); UI.toast('تم حفظ التعديلات', 'good'); }
