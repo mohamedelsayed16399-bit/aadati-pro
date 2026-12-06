@@ -122,7 +122,7 @@
 
     let headline, sub;
     if (!p.total) { headline = 'ابدأ أول عادة'; sub = 'اختر عادة صغيرة تكرّرها كل يوم، وستبني الفارق خلال أسابيع.'; }
-    else if (p.done === 0) { headline = 'يوم جديد، بداية جديدة'; sub = `عندك ${num(p.total)} عادات مستنية النهارده. ابدأ بأسهلها.`; }
+    else if (p.done === 0) { headline = 'يوم جديد، بداية جديدة'; sub = `عندك ${habitsWord(p.total)} مستنية النهارده. ابدأ بأسهلها.`; }
     else if (p.done < p.total) { headline = 'كمّل، إنت قريب'; sub = `خلّصت ${num(p.done)} من ${num(p.total)}. فاضل ${num(p.total - p.done)} بس.`; }
     else { headline = 'يوم كامل! 🎉'; sub = 'كل عادات النهارده اتعملت. سلسلتك في أمان.'; }
 
