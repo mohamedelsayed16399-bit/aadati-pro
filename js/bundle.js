@@ -2262,7 +2262,7 @@ window.DATA = (function () {
     const hasLast = lw.total > 0;
     const deltaChip = (label, diff, suffix) => {
       const up = diff > 0, flat = diff === 0;
-      const color = flat ? 'var(--muted)' : up ? 'var(--brand)' : '#ff8a65';
+      const color = flat ? 'var(--muted)' : up ? 'var(--brand-ink)' : 'var(--down)';
       const arrow = flat ? '•' : up ? '▲' : '▼';
       const val = `${up ? '+' : ''}${num(diff)}${suffix || ''}`;
       return `<div style="background:var(--card-3);border:1px solid ${flat ? 'var(--line)' : (up ? 'rgba(31,208,166,.35)' : 'rgba(255,138,101,.35)')};border-radius:12px;padding:7px 4px;text-align:center">
