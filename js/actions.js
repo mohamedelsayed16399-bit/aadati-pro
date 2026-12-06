@@ -666,6 +666,7 @@
         const snap = S.stateSnapshot();
         try {
           S.importJSON(String(fr.result));
+          if (S.state.habits.length) { S.state.profile.onboarded = true; S.save(); }
           UI.toast('تم استرجاع البيانات ✅', 'good', '📥', {
             label: 'تراجع',
             onClick: () => {
@@ -673,6 +674,7 @@
               UI.toast('رجعت بياناتك اللي قبل الاستيراد', 'good', '↩️');
             }
           });
+          App.go('#/today');
           App.render();
         } catch (e) { UI.toast('الملف مش صالح', 'error', '⚠️'); }
       };
