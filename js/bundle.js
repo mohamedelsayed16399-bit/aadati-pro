@@ -3797,7 +3797,18 @@ window.DATA = (function () {
   let lastNotifiedRender = 0;
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
-  function notify(title, body) {
+  const SNOOZE_MIN = 30;
+  function snoozed(seen, k) { return !!seen['z:' + k] && Date.now() < seen['z:' + k]; }
+  function snoozeReminder(k) {
+    const st = S.state, key = S.today();
+    st.notified[key] = st.notified[key] || {};
+    delete st.notified[key][k];
+    st.notified[key]['z:' + k] = Date.now() + SNOOZE_MIN * 60000;
+    S.save();
+    UI.toast('تمام، هفكّرك بعد ' + SNOOZE_MIN + ' دقيقة', '', '⏰');
+  }
+
+  function notify(title, body, snoozeKey) {
     if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
       try {
         const n = new Notification(title, { body, icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'aadati' });
@@ -3805,7 +3816,7 @@ window.DATA = (function () {
         return;
       } catch (e) { /* fall through */ }
     }
-    UI.toast(title + ' — ' + body, '', '🔔');
+    UI.toast(title + ' — ' + body, '', '🔔', snoozeKey ? { label: 'أجّل ٣٠ دقيقة', onClick: () => snoozeReminder(snoozeKey) } : undefined);
   }
 
   function inQuietHours(p, hhmm) {
@@ -3828,10 +3839,10 @@ window.DATA = (function () {
     const seen = st.notified[key];
     let changed = false;
 
-    if (p.reminderTime && hhmm >= p.reminderTime && !seen.__daily) {
+    if (p.reminderTime && hhmm >= p.reminderTime && !seen.__daily && !snoozed(seen, '__daily')) {
       const pending = st.habits.filter(h => !h.archivedAt && S.scheduledOn(h, key) && S.statusOn(key, h) !== 'done' && S.statusOn(key, h) !== 'skipped' && S.statusOn(key, h) !== 'shielded');
       if (pending.length) {
-        notify('عاداتي — تذكير', `فاضل ${pending.length} عادة النهارده: ${pending.slice(0, 2).map(h => h.name).join('، ')}`);
+        notify('عاداتي — تذكير', `فاضل ${pending.length} عادة النهارده: ${pending.slice(0, 2).map(h => h.name).join('، ')}`, '__daily');
       }
       seen.__daily = 1; changed = true;
     }
@@ -3839,7 +3850,7 @@ window.DATA = (function () {
     st.habits.forEach(h => {
       if (!h.reminder || h.archivedAt) return;
       const k = 'h:' + h.id;
-      if (seen[k]) return;
+      if (seen[k] || snoozed(seen, k)) return;
       if (hhmm < h.reminder) return;
       if (!S.scheduledOn(h, key)) return;
       const stt = S.statusOn(key, h);
@@ -3848,7 +3859,7 @@ window.DATA = (function () {
       const [rh, rm] = h.reminder.split(':').map(Number);
       const mins = (now.getHours() * 60 + now.getMinutes()) - (rh * 60 + rm);
       if (mins > 180) { seen[k] = 1; changed = true; return; }
-      notify('وقت ' + h.name, 'دقيقة واحدة وتخلصها. ابدأ دلوقتي 💪');
+      notify('وقت ' + h.name, 'دقيقة واحدة وتخلصها. ابدأ دلوقتي 💪', k);
       seen[k] = 1; changed = true;
     });
 
