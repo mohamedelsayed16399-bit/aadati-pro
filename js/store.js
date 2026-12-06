@@ -362,6 +362,38 @@
     return res;
   }
 
+  /* لقطة لحالة اليوم قبل التعديل — بتستخدمها زرار «تراجع» */
+  function daySnapshot(dateStr) {
+    return {
+      date: dateStr,
+      xp: state.xp, coins: state.coins, coinsEarned: state.coinsEarned,
+      row: state.log[dateStr] ? JSON.parse(JSON.stringify(state.log[dateStr])) : null,
+      bonus: !!state.bonuses[dateStr],
+      counters: Object.assign({}, state.counters),
+      times: Object.assign({}, state.times || {}),
+      lastDone: state.lastDone,
+      badges: Object.assign({}, state.badges),
+      personal: state.personal ? JSON.parse(JSON.stringify(state.personal)) : null,
+      bestStreak: state.bestStreak || 0, bestStreakDate: state.bestStreakDate || ''
+    };
+  }
+
+  function restoreSnapshot(s) {
+    if (!s || !s.date) return false;
+    state.xp = s.xp; state.coins = s.coins; state.coinsEarned = s.coinsEarned;
+    if (s.row) state.log[s.date] = JSON.parse(JSON.stringify(s.row));
+    else delete state.log[s.date];
+    if (s.bonus) state.bonuses[s.date] = true; else delete state.bonuses[s.date];
+    state.counters = Object.assign({}, s.counters);
+    state.times = Object.assign({}, s.times);
+    state.lastDone = s.lastDone;
+    state.badges = Object.assign({}, s.badges);
+    state.personal = s.personal ? JSON.parse(JSON.stringify(s.personal)) : null;
+    state.bestStreak = s.bestStreak; state.bestStreakDate = s.bestStreakDate;
+    save();
+    return true;
+  }
+
   function skip(dateStr, habitId) {
     const h = habitById(habitId);
     if (!h) return;
@@ -894,7 +926,7 @@
     today, dkey, parseKey, addDays, diffDays, clamp, uid,
     habitById, scheduledOn, countOn, statusOn, dayProgress, streakOf,
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
-    toggle, skip, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
+    toggle, skip, daySnapshot, restoreSnapshot, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
     backupStatus, markBackup, snoozeBackup, challengeProgress, submitOwnScore,
     addHabit, updateHabit, deleteHabit, archiveHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
