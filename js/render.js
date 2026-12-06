@@ -463,7 +463,7 @@
       const val = `${up ? '+' : ''}${num(diff)}${suffix || ''}`;
       return `<div style="background:var(--card-3);border:1px solid ${flat ? 'var(--line)' : (up ? 'rgba(31,208,166,.35)' : 'rgba(255,138,101,.35)')};border-radius:12px;padding:7px 4px;text-align:center">
         <div style="font-size:10px;color:var(--muted);font-weight:700;white-space:nowrap">${label}</div>
-        <div style="font-size:12.5px;font-weight:800;color:${color};margin-top:3px;white-space:nowrap">${arrow} ${flat ? 'ثابت' : val}</div>
+        <div style="font-size:12.5px;font-weight:800;color:${color};margin-top:3px;white-space:nowrap">${arrow} ${flat ? 'ثابت' : `<span dir="ltr" style="unicode-bidi:isolate">${val}</span>`}</div>
       </div>`;
     };
     const compareRows = `
