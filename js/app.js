@@ -196,6 +196,21 @@
     App.parseHash();
     App.render();
 
+    // مراجعة الأسبوع: تظهر مرة واحدة أول ما يبدأ أسبوع جديد
+    setTimeout(() => {
+      try {
+        const st = S.state;
+        if (!st.profile.onboarded || App.route !== 'today') return;
+        const wk = S.weekRange(0).start;
+        if (st.profile.lastReview === wk) return;
+        const lw = S.lastWeekSummary();
+        st.profile.lastReview = wk;
+        S.save();
+        if (!lw.total) return;
+        UI.weekReview(lw);
+      } catch (e) { /* لا تعطّل التشغيل */ }
+    }, 900);
+
     // topbar shadow on scroll
     window.addEventListener('scroll', () => {
       const bar = document.getElementById('topbar');
