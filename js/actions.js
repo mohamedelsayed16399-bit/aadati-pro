@@ -998,6 +998,8 @@
     const t = e.target;
     if (t.id === 'set-name') { S.state.profile.name = t.value.trim().slice(0, 30); S.save(); App.render(); }
     if (t.id === 'set-reminder') { S.state.profile.reminderTime = t.value || '20:00'; S.save(); UI.toast('اتحفظ وقت التذكير', 'good', '⏰'); }
+    if (t.id === 'set-quiet-from') { S.state.profile.quietFrom = t.value || '23:00'; S.save(); UI.toast('اتحفظت بداية الساعات الهادية', 'good', '🌙'); }
+    if (t.id === 'set-quiet-to') { S.state.profile.quietTo = t.value || '07:00'; S.save(); UI.toast('اتحفظت نهاية الساعات الهادية', 'good', '☀️'); }
   });
 
   document.addEventListener('keydown', function (e) {
