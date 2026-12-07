@@ -173,10 +173,11 @@ ul{margin:0;padding:0;list-style:none}
 .stat-pill{
   flex:1;background:rgba(255,255,255,.05);border:1px solid var(--line);
   border-radius:14px;padding:8px 10px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
 }
 html[data-theme="light"] .stat-pill{background:var(--card-2)}
 .stat-pill b{display:block;font-size:16px;font-weight:900;letter-spacing:-.3px}
-.stat-pill span{font-size:10.5px;color:var(--muted)}
+.stat-pill span{font-size:10.5px;color:var(--muted);line-height:1.3;text-wrap:balance;max-width:100%}
 
 /* ---------- date strip ---------- */
 .datestrip{display:flex;gap:7px;overflow-x:auto;padding:14px 2px 4px;scrollbar-width:none}
