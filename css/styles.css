@@ -422,11 +422,12 @@ textarea.input{min-height:76px;resize:vertical}
 .modal-actions .btn{flex:1}
 
 /* ---------- toasts ---------- */
-.toasts{position:fixed;inset-inline:0;bottom:calc(var(--tab-h) + var(--safe-b) + 12px);z-index:200;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px}
+.toasts{position:fixed;inset-inline:0;bottom:calc(var(--tab-h) + var(--safe-b) + 22px);z-index:200;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;padding:0 16px}
 .toast{
-  display:flex;align-items:center;gap:10px;max-width:420px;width:100%;
+  display:flex;align-items:center;gap:10px;max-width:360px;width:100%;
   background:var(--card-3);border:1px solid var(--line-strong);border-radius:14px;
-  padding:11px 14px;box-shadow:var(--shadow);font-size:13px;font-weight:700;
+  padding:10px 13px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.35);
+  font-size:13px;font-weight:700;position:relative;isolation:isolate;
   animation:toastIn .28s var(--ease);
 }
 .toast .tic{font-size:17px}
@@ -434,8 +435,8 @@ textarea.input{min-height:76px;resize:vertical}
 .toast .toast-act{pointer-events:auto;flex:none;border:1px solid rgba(31,208,166,.45);background:rgba(31,208,166,.14);color:#7ff0d3;font:800 12.5px/1 inherit;padding:8px 13px;border-radius:10px;cursor:pointer}
 .toast .toast-act:active{transform:scale(.95)}
 .toast.out{animation:toastOut .25s var(--ease) forwards}
-.toast.good{border-color:rgba(31,208,166,.4);background:linear-gradient(120deg,rgba(31,208,166,.2),var(--card-3))}
-.toast.gold{border-color:rgba(245,196,81,.4);background:linear-gradient(120deg,rgba(245,196,81,.18),var(--card-3))}
+.toast.good{border-color:rgba(31,208,166,.4);background:linear-gradient(120deg,rgba(31,208,166,.22),transparent 75%),var(--card-3)}
+.toast.gold{border-color:rgba(245,196,81,.4);background:linear-gradient(120deg,rgba(245,196,81,.2),transparent 75%),var(--card-3)}
 @keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.98)}}
 
