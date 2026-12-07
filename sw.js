@@ -1,5 +1,8 @@
 /* عاداتي — service worker: يعمل أوفلاين ويحدّث نفسه */
-const CACHE = 'aadati-v3.17.14';
+const CACHE = 'aadati-pro-v4';
+const PREFIX = 'aadati-pro-';
+const LEGACY = ['aadati-v3.17.14'];
+function isOwnCache(k) { return (k.startsWith(PREFIX) || LEGACY.indexOf(k) !== -1) && k !== CACHE; }
 const ASSETS = [
   './',
   './index.html',
@@ -19,7 +22,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    caches.keys().then(keys => Promise.all(keys.filter(isOwnCache).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
