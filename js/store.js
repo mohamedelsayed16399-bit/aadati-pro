@@ -32,7 +32,7 @@
       badges: {},
       notes: {},
       bonuses: {},
-      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0, personalCompleted: 0 },
+      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0, personalCompleted: 0, focusSessions: 0, focusMinutes: 0 },
       times: {},
       challenges: { created: [], joined: [], board: {} },
       personal: null,
@@ -253,6 +253,8 @@
       weekendPerfect: state.counters.weekendPerfect || 0,
       shieldsUsed: state.counters.shieldsUsed || 0,
       personalCompleted: state.counters.personalCompleted || 0,
+      focusSessions: state.counters.focusSessions || 0,
+      focusMinutes: state.counters.focusMinutes || 0,
       perfectWeeks: countPerfectWeeks(),
       seasonDays: (function () { try { return seasonInfo().days; } catch (e) { return 0; } })()
     };
@@ -282,6 +284,17 @@
       if (val >= b.goal) { state.badges[b.id] = today(); unlocked.push(b); }
     });
     return unlocked;
+  }
+
+  function logFocus(minutes) {
+    const m = Math.max(1, Math.round(Number(minutes) || 0));
+    state.counters.focusSessions = (state.counters.focusSessions || 0) + 1;
+    state.counters.focusMinutes = (state.counters.focusMinutes || 0) + m;
+    state.xp = (state.xp || 0) + 5;
+    save();
+    const badges = checkBadges();
+    save();
+    return { badges, sessions: state.counters.focusSessions, minutes: state.counters.focusMinutes };
   }
 
   function addXp(n) {
@@ -1001,7 +1014,7 @@
     weeklyGoalOf, weeklyProgress,
     addHabit, updateHabit, deleteHabit, archiveHabit, habitSnapshot, restoreHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
-    seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
+    seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear, logFocus,
     exportJSON, exportCSV, importJSON, importCSV, decodeCSVBytes, reset, stateSnapshot, restoreState
   };
 })();
