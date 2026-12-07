@@ -125,7 +125,7 @@ ul{margin:0;padding:0;list-style:none}
 }
 
 /* ---------- views ---------- */
-.view{padding:6px 16px 10px;flex:1;animation:viewIn .28s var(--ease)}
+.view{padding:6px 16px 10px;flex:1;animation:viewIn .28s var(--ease);position:relative;z-index:6}
 @keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .section{margin-top:22px}
 .section-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
