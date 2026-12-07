@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - 'icons/icons/og-1200x630.b64'
+      - '.github/workflows/og-image.yml'
   workflow_dispatch:
 
 permissions:
