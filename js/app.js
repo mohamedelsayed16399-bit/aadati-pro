@@ -62,6 +62,15 @@
       view.classList.remove('view');
       void view.offsetWidth;
       view.classList.add('view');
+      // شارة على أيقونة التطبيق: عدد العادات اللي لسه فاضلة النهارده
+      try {
+        if (navigator.setAppBadge) {
+          const pr = S.dayProgress(S.today());
+          const left = Math.max(0, pr.total - pr.done);
+          if (pr.total > 0 && left > 0) navigator.setAppBadge(left);
+          else navigator.clearAppBadge();
+        }
+      } catch (e) {}
       this.lastDay = S.today();
       // keep the current day selected when re-rendering today's view
       if (this.route === 'today' && this.opts.date && this.opts.date > S.today()) this.opts.date = S.today();
