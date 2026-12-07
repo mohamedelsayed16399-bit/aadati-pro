@@ -2125,7 +2125,7 @@ window.DATA = (function () {
         <div class="hero-top">
           <div class="ring-wrap">${ring(p.pct, 104, 9)}<div class="ring-txt"><b>${num(pct(p.pct))}%</b><span>${num(p.done)} من ${num(p.total)}</span></div></div>
           <div class="hero-copy">
-            <div class="kicker">${isToday ? 'النهارده' : 'مراجعة يوم سابق'}${S.boostActive && S.boostActive() ? ' · <span style="white-space:nowrap">⚡ نقاط مضاعفة ×2</span>' : ''}</div>
+            <div class="kicker">${isToday ? 'النهارده' : 'مراجعة يوم سابق'}${S.boostActive && S.boostActive() ? ' <span style="white-space:nowrap;margin-inline-start:6px">⚡ نقاط مضاعفة ×2</span>' : ''}</div>
             <div class="title">${headline}</div>
             <div class="desc">${sub}</div>
           </div>
