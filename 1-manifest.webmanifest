@@ -1,0 +1,29 @@
+{
+  "name": "عاداتي — تتبّع العادات",
+  "short_name": "عاداتي",
+  "description": "تتبّع عاداتك اليومية، اكسب مستويات وأوسمة، وتحدّى أصدقاءك. يعمل بدون إنترنت وبدون حساب.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a1216",
+  "theme_color": "#0a1216",
+  "categories": ["productivity", "lifestyle", "health"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
+  "shortcuts": [
+    { "name": "عادات النهارده", "short_name": "النهارده", "url": "./index.html#/today" },
+    { "name": "التحديات", "short_name": "التحدي", "url": "./index.html#/challenge" }
+  ]
+}
