@@ -1,0 +1,31 @@
+name: og-image
+
+# يحوّل icons/og-1200x630.b64 (نص) إلى icons/og-1200x630.png ويرفعه.
+# السبب: رفع الملفات الثنائية من محرر الويب مرفوض، فبنرفع النص ونفكّه هنا.
+on:
+  push:
+    paths:
+      - 'icons/og-1200x630.b64'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: decode base64 to png
+        run: |
+          base64 -d icons/og-1200x630.b64 > icons/og-1200x630.png
+          file icons/og-1200x630.png
+          ls -l icons/og-1200x630.png
+      - name: commit png
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add icons/og-1200x630.png
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "icons: og image 1200x630 (decoded from b64)"
+          git push
