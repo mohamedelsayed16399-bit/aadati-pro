@@ -184,7 +184,7 @@ window.DATA = (function () {
       v: 1,
       profile: {
         name: '', createdAt: today(), theme: 'dark', digits: 'western', sound: true,
-        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6, lastReview: '', lastBackup: '', backupSnooze: '',
+        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6, lastReview: '', lastBackup: '', backupSnooze: '', lastAutoBackup: '',
         quiet: true, quietFrom: '23:00', quietTo: '07:00'
       },
       habits: [],
@@ -741,15 +741,24 @@ window.DATA = (function () {
   }
 
   /* ---------------- النسخة الاحتياطية ---------------- */
+  const AUTO = 'aadati.auto.';
+  const AUTO_KEEP = 4;
+
   function backupStatus() {
     const p = state.profile;
     const last = p.lastBackup || '';
     const days = last ? diffDays(last, today()) : -1;
     const logDays = Object.keys(state.log).length;
-    const snoozed = p.backupSnooze ? diffDays(p.backupSnooze, today()) < 3 : false;
-    // أول نسخة بعد يومين تسجيل، وبعدها لو عدّى أسبوع
-    const due = logDays >= 2 && (days < 0 ? true : days >= 7);
-    return { last: last, days: days, never: !last, logDays: logDays, due: due, snoozed: snoozed, show: due && !snoozed };
+    const auto = p.lastAutoBackup || '';
+    const autoDays = auto ? diffDays(auto, today()) : -1;
+    // التنبيه بيتكرر كل يوم لو آخر نسخة يدوية عدّت ٧ أيام
+    const snoozed = p.backupSnooze ? diffDays(p.backupSnooze, today()) < 1 : false;
+    const overdue = logDays >= 2 && (days < 0 ? true : days >= 7);
+    return {
+      last: last, days: days, never: !last, logDays: logDays,
+      auto: auto, autoDays: autoDays,
+      overdue: overdue, due: overdue, snoozed: snoozed, show: overdue && !snoozed
+    };
   }
   function markBackup() {
     state.profile.lastBackup = today();
@@ -759,6 +768,65 @@ window.DATA = (function () {
   function snoozeBackup() {
     state.profile.backupSnooze = today();
     save();
+  }
+
+  /* نسخة تلقائية كل أسبوع — جوه التطبيق، بدون ما المستخدم يعمل حاجة */
+  function autoBackupTick() {
+    try {
+      const p = state.profile;
+      const key = today();
+      const last = p.lastAutoBackup || '';
+      if (last && diffDays(last, key) < 7) return null;
+      if (!Object.keys(state.log || {}).length && !state.habits.length) return null;
+      const payload = JSON.stringify({ at: new Date().toISOString(), date: key, state: stateSnapshot() });
+      let keys = Object.keys(localStorage).filter(k => k.indexOf(AUTO) === 0).sort();
+      let saved = false;
+      for (let i = 0; i < 4 && !saved; i++) {
+        try { localStorage.setItem(AUTO + key, payload); saved = true; }
+        catch (e) {
+          // المساحة ضاقت — شيل الأقدم وجرّب تاني
+          if (!keys.length) throw e;
+          localStorage.removeItem(keys.shift());
+        }
+      }
+      if (!saved) return null;
+      keys = Object.keys(localStorage).filter(k => k.indexOf(AUTO) === 0).sort();
+      while (keys.length > AUTO_KEEP) { localStorage.removeItem(keys.shift()); }
+      p.lastAutoBackup = key;
+      save();
+      return { date: key };
+    } catch (e) { return null; }
+  }
+
+  function autoBackups() {
+    const out = [];
+    try {
+      Object.keys(localStorage).filter(k => k.indexOf(AUTO) === 0).sort().reverse().forEach(k => {
+        try {
+          const raw = localStorage.getItem(k);
+          const o = JSON.parse(raw);
+          const st = (o && o.state) || {};
+          out.push({
+            date: (o && o.date) || k.slice(AUTO.length),
+            at: (o && o.at) || '',
+            bytes: raw.length,
+            size: raw.length < 1048576 ? Math.round(raw.length / 1024) + ' كيلو' : (raw.length / 1048576).toFixed(1) + ' ميجا',
+            habits: (st.habits || []).length,
+            days: Object.keys(st.log || {}).length
+          });
+        } catch (e) { /* نسخة تالفة — اتجاهلها */ }
+      });
+    } catch (e) {}
+    return out;
+  }
+
+  function restoreAutoBackup(date) {
+    try {
+      const raw = localStorage.getItem(AUTO + date);
+      if (!raw) return false;
+      const o = JSON.parse(raw);
+      return restoreState((o && o.state) || o);
+    } catch (e) { return false; }
   }
 
   function addHabit(data) {
@@ -1191,7 +1259,8 @@ window.DATA = (function () {
     habitById, scheduledOn, countOn, statusOn, dayProgress, streakOf,
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
     toggle, skip, daySnapshot, restoreSnapshot, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
-    backupStatus, markBackup, snoozeBackup, challengeProgress, submitOwnScore,
+    backupStatus, markBackup, snoozeBackup, autoBackupTick, autoBackups, restoreAutoBackup,
+    challengeProgress, submitOwnScore,
     weeklyGoalOf, weeklyProgress,
     addHabit, updateHabit, deleteHabit, archiveHabit, habitSnapshot, restoreHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
@@ -2177,6 +2246,7 @@ window.DATA = (function () {
       </section>`;
     }
 
+    const bk = S.backupStatus();
     const showInstall = isToday && !st.profile.installHide && !(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
     const quickActs = isToday ? `<div class="quick-acts">
         <button class="qa primary" data-act="share-week"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 15v3a2 2 0 002 2h10a2 2 0 002-2v-3"/></svg>شارك تقدّمك</button>
@@ -2205,20 +2275,23 @@ window.DATA = (function () {
 
       ${isToday ? pcCard : ''}
 
-      ${isToday && S.backupStatus().show ? `<section class="section">
-        <div class="card" style="display:flex;align-items:center;gap:10px">
-          <div style="font-size:22px">💾</div>
+      ${isToday && bk.show ? `<section class="section">
+        <div class="card" style="display:flex;align-items:flex-start;gap:10px;border-color:var(--gold)">
+          <div style="font-size:22px">⚠️</div>
           <div style="flex:1;min-width:0">
-            <div style="font-size:13.5px;font-weight:800">خد نسخة احتياطية</div>
-            <div class="card-sub">${(() => { const b = S.backupStatus(); return b.never ? 'بياناتك محفوظة على جهازك بس — نزّل ملف واحفظه في مكان آمن.' : 'آخر نسخة كانت قبل ' + num(b.days) + ' يوم. خد نسخة جديدة.'; })()}</div>
+            <div style="font-size:13.5px;font-weight:800;color:var(--gold-ink)">${bk.never ? 'مفيش نسخة احتياطية لسه' : 'آخر نسخة احتياطية كانت قبل ' + num(bk.days) + ' يوم'}</div>
+            <div class="card-sub">${bk.never ? 'بياناتك على جهازك بس. نزّل ملف واحفظه في مكان آمن.' : 'عدّت أكتر من ' + num(7) + ' أيام. نزّل نسخة النهارده عشان ما تخسرهاش.'}${bk.autoDays >= 0 ? ' وفيه نسخة تلقائية قبل ' + num(bk.autoDays) + ' يوم جوه التطبيق.' : ''}</div>
+            <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap">
+              <button class="btn sm primary" data-act="export">نزّل نسخة</button>
+              <button class="btn sm" data-act="auto-backups">النسخ التلقائية</button>
+            </div>
           </div>
-          <button class="btn sm primary" data-act="export">حفظ</button>
-          <button class="icon-btn" data-act="backup-snooze" aria-label="تأجيل التنبيه">✕</button>
+          <button class="icon-btn" data-act="backup-snooze" aria-label="ذكّرني بكرة">✕</button>
         </div>
       </section>` : ''}
 
-      ${isToday && !S.backupStatus().show && st.habits.length ? `<div class="card-sub" style="display:flex;align-items:center;gap:8px;justify-content:center;margin:2px 0 10px;flex-wrap:wrap">
-        <span>💾 ${(() => { const b = S.backupStatus(); return b.never ? 'مفيش نسخة احتياطية لسه' : (b.days === 0 ? 'آخر نسخة النهارده' : 'آخر نسخة قبل ' + num(b.days) + ' يوم'); })()}</span>
+      ${isToday && !bk.show && st.habits.length ? `<div class="card-sub" style="display:flex;align-items:center;gap:8px;justify-content:center;margin:2px 0 10px;flex-wrap:wrap">
+        <span>💾 ${bk.never ? 'مفيش نسخة احتياطية لسه' : (bk.days === 0 ? 'آخر نسخة النهارده' : 'آخر نسخة قبل ' + num(bk.days) + ' يوم')}</span>
         <button class="btn sm" data-act="export">حفظ نسخة</button>
         <button class="btn sm" data-act="import">استرجاع</button>
       </div>` : ''}
@@ -2746,6 +2819,17 @@ window.DATA = (function () {
     const p = S.state.profile;
     const st = S.state;
     const installable = !!window.__installPrompt;
+    const notif = (function () {
+      const supported = 'Notification' in window;
+      const perm = supported ? Notification.permission : 'unsupported';
+      const on = supported && perm === 'granted';
+      const line = !supported ? 'المتصفح ده مش بيدعم الإشعارات — التذكير جوه التطبيق بس.'
+        : on ? 'الإشعارات شغالة — التذكير بيوصلك بره التطبيق كمان.'
+        : perm === 'denied' ? 'المتصفح رافض الإشعارات. التذكير جوه التطبيق بس لحد ما تفتحها.'
+        : 'لسه مطلبتش الإذن — دوس تحت عشان تسمح بالإشعارات.';
+      return { supported: supported, perm: perm, on: on, line: line };
+    })();
+    const ab = S.autoBackups();
     return `
       <section class="section" style="margin-top:10px">
         <div class="card">
@@ -2767,10 +2851,9 @@ window.DATA = (function () {
       <section class="section">
         <div class="card">
           <div class="switchrow">
-            <div class="txt"><b>التنبيهات</b><span>تذكير يومي بالعادات اللي لسه ما اتعملتش</span></div>
-            <button class="switch ${p.reminders ? 'on' : ''}" data-toggle="reminders" aria-label="التنبيهات" aria-pressed="${p.reminders}"><i></i></button>
+            <div class="txt"><b>التذكير اليومي</b><span>تنبيه واحد في اليوم بالعادات اللي لسه ما اتعملتش</span></div>
+            <button class="switch ${p.reminders ? 'on' : ''}" data-toggle="reminders" aria-label="التذكير اليومي" aria-pressed="${p.reminders}"><i></i></button>
           </div>
-          <p class="hintline" style="margin:2px 0 10px">التنبيه بيوصل والتطبيق مفتوح أو مستخدم قريب. إشعار والتطبيق مقفول تمامًا محتاج سيرفر، والتطبيق ده مالوش سيرفر — فمتّكلش عليه كمنبّه.</p>
           <div class="switchrow">
             <div class="txt"><b>وقت التذكير</b><span>هيوصلك تنبيه بالعادات المتبقية</span></div>
             <input class="input" id="set-reminder" type="time" value="${p.reminderTime}" style="width:120px;flex:none" />
@@ -2798,14 +2881,17 @@ window.DATA = (function () {
             <div class="txt"><b>أرقام عربية</b><span>عرض ١٢٣ بدل 123</span></div>
             <button class="switch ${p.digits === 'arabic' ? 'on' : ''}" data-toggle="digits" aria-label="أرقام عربية" aria-pressed="${p.digits === 'arabic'}"><i></i></button>
           </div>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="card">
-          <div class="card-sub" style="margin-bottom:6px">إزاي التذكير بيشتغل؟</div>
-          <p class="hintline" style="margin:0 0 12px">التنبيه بيوصلك والتطبيق مفتوح أو متثبت على الشاشة. لو قفلت المتصفح تمامًا مش هيوصلك، فالأحسن تثبّت التطبيق وتسيبه في الخلفية. على الآيفون لازم تضيفه للشاشة الرئيسية الأول.</p>
-          <button class="btn block" data-act="test-notify">🔔 جرّب تنبيه دلوقتي</button>
+          <div class="divider"></div>
+          <div class="switchrow" style="align-items:flex-start">
+            <div class="txt"><b>إذن الإشعارات</b><span>${notif.line}</span></div>
+            <span style="flex:none;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;background:${notif.on ? 'var(--brand-soft)' : notif.perm === 'denied' ? 'var(--danger-soft)' : 'var(--line)'};color:${notif.on ? 'var(--brand-ink)' : notif.perm === 'denied' ? 'var(--danger)' : 'var(--muted)'}">${notif.on ? 'مفعّل' : notif.perm === 'denied' ? 'مقفول' : notif.perm === 'unsupported' ? 'مش مدعوم' : 'مش مفعّل'}</span>
+          </div>
+          ${notif.on
+            ? `<button class="btn block" data-act="test-notify">🔔 جرّب تنبيه دلوقتي</button>`
+            : notif.supported
+              ? `<button class="btn primary block" data-act="notify-request">${notif.perm === 'denied' ? '🔓 إزاي أرجّع الإذن' : '🔔 فعّل الإشعارات'}</button>`
+              : ''}
+          <p class="hintline" style="margin:10px 0 0">التذكير بيوصلك والتطبيق مقفول على أندرويد (كروم) بعد ما تثبّت التطبيق وتستخدمه كام يوم. على الآيفون لازم التطبيق يبقى مفتوح. وفي الحالتين فيه تذكير جوه التطبيق.</p>
         </div>
       </section>
 
@@ -2818,7 +2904,10 @@ window.DATA = (function () {
             <span class="arrow">›</span>
           </button>
           <button class="sec-item" data-act="export">
-            <span class="si">💾</span><span class="st"><b>تصدير نسخة احتياطية</b><span>${(() => { const b = S.backupStatus(); return b.never ? 'لسه معملتش نسخة — بياناتك على جهازك بس' : (b.days === 0 ? 'آخر نسخة النهارده' : 'آخر نسخة قبل ' + num(b.days) + ' يوم'); })()}</span></span><span class="arrow">›</span>
+            <span class="si">💾</span><span class="st"><b>تصدير نسخة احتياطية</b><span>${(() => { const b = S.backupStatus(); return b.never ? 'لسه معملتش نسخة — بياناتك على جهازك بس' : (b.days === 0 ? 'آخر نسخة النهارده' : 'آخر نسخة قبل ' + num(b.days) + ' يوم' + (b.overdue ? ' ⚠️' : '')); })()}</span></span><span class="arrow">›</span>
+          </button>
+          <button class="sec-item" data-act="auto-backups">
+            <span class="si">🗂️</span><span class="st"><b>النسخ التلقائية</b><span>${ab.length ? 'آخر نسخة تلقائية قبل ' + num(Math.max(0, S.backupStatus().autoDays)) + ' يوم · ' + num(ab.length) + ' نسخ محفوظة' : 'بتتعمل لوحدها كل أسبوع وتتحفظ جوه التطبيق'}</span></span><span class="arrow">›</span>
           </button>
           <button class="sec-item" data-act="export-csv">
             <span class="si">📄</span><span class="st"><b>تصدير CSV</b><span>سجل كل عادة يوم بيوم — يفتح في إكسل وشيتس</span></span><span class="arrow">›</span>
@@ -2847,7 +2936,7 @@ window.DATA = (function () {
       <section class="section">
         <div class="section-head"><h2>عن التطبيق</h2></div>
         <div class="card">
-          <div class="card-title">عاداتي — الإصدار 1.0</div>
+          <div class="card-title">عاداتي — الإصدار 1.1</div>
           <div class="card-sub" style="margin-top:6px;line-height:1.7">
             تطبيق عربي لتتبّع العادات، مبني ليكون سريع وخفيف ويشتغل بدون إنترنت وبدون حساب.
             كل بياناتك محفوظة على جهازك فقط (localStorage)، ومفيش أي إرسال لأي سيرفر.
@@ -3102,9 +3191,109 @@ window.DATA = (function () {
     $('#cf-ok').addEventListener('click', () => { UI.close(); cb(); });
   };
 
+  function arDate(k) {
+    try {
+      const p = String(k).split('-').map(Number);
+      const d = new Date(p[0], p[1] - 1, p[2]);
+      const M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+      return d.getDate() + ' ' + M[d.getMonth()];
+    } catch (e) { return k; }
+  }
+
+  /* ---------------- مشاركة واردة (share_target) ---------------- */
+  UI.incomingShare = function (sh) {
+    const text = (sh.text || '').trim();
+    const url = (sh.url || '').trim();
+    const title = (sh.title || '').trim();
+    const raw = [title, text, url].filter(Boolean).join('\n');
+    if (!raw) return;
+    const scope = location.origin + location.pathname.replace(/index\.html$/, '');
+    if (url && url.indexOf(scope) === 0 && !text) {
+      UI.toast('ده لينك عاداتي نفسه — إنت جوّاه بالفعل 👌', '', '🔗');
+      return;
+    }
+    const firstLine = (text || title || url).split('\n')[0].replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
+    const guess = firstLine.slice(0, 60);
+    UI.modal(`
+      <h3>وارد من المشاركة 📥</h3>
+      <p class="msub">وصل عاداتي حاجة من تطبيق تاني. اختار تعمل بيها إيه.</p>
+      <div class="field"><label>اللي وصل</label>
+        <div class="card-sub" style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;max-height:150px;overflow:auto;white-space:pre-wrap;word-break:break-word">${esc(raw.slice(0, 800))}</div>
+      </div>
+      <button class="btn primary block" id="is-habit">🌱 أضِفه كعادة</button>
+      <div class="btn-row" style="margin-top:8px">
+        ${url ? `<button class="btn" id="is-open" style="flex:1">🔗 افتح اللينك</button>` : ''}
+        <button class="btn" id="is-copy" style="flex:1">📋 انسخ النص</button>
+      </div>
+      <div class="modal-actions"><button class="btn ghost block" data-close="1">تجاهل</button></div>
+    `, {
+      onOpen() {
+        $('#is-habit').addEventListener('click', () => { UI.close(); UI.habitEditor(null, { name: guess }); });
+        $('#is-copy').addEventListener('click', () => {
+          if (navigator.clipboard) navigator.clipboard.writeText(raw).then(() => UI.toast('اتنسخ ✅', 'good', '📋')).catch(() => UI.toast('مش قادر أنسخ', 'error'));
+          else UI.toast('مش قادر أنسخ', 'error');
+        });
+        const op = $('#is-open');
+        if (op) op.addEventListener('click', () => window.open(url, '_blank'));
+      }
+    });
+  };
+
+  /* ---------------- إشعارات: مساعدة إعادة الإذن ---------------- */
+  UI.notifyHelp = function () {
+    const info = App.notifyInfo();
+    const denied = info.perm === 'denied';
+    UI.modal(`
+      <h3>${denied ? 'الإشعارات مقفولة من المتصفح' : 'تفعيل الإشعارات'}</h3>
+      <p class="msub">${denied
+        ? 'المتصفح رفض الإشعارات قبل كده، ولسه مقفولة. افتحها من إعدادات الموقع وبعدين دوس «جرّب تاني».'
+        : 'دوس «اسمح» على الطلب اللي هيظهر من المتصفح، وهنبعتلك تذكير في وقته.'}</p>
+      <div class="sec-list" style="margin-bottom:12px">
+        <div class="sec-item"><span class="si">1️⃣</span><span class="st"><b>دوس على القفل جنب العنوان</b><span>في شريط العنوان فوق.</span></span></div>
+        <div class="sec-item"><span class="si">2️⃣</span><span class="st"><b>إعدادات الموقع ← الإشعارات</b><span>اختار «سماح» أو «Allow».</span></span></div>
+        <div class="sec-item"><span class="si">3️⃣</span><span class="st"><b>ارجع هنا ودوس «جرّب تاني»</b><span>الحالة هتتغيّر لوحدها لو الإذن اتفتح.</span></span></div>
+      </div>
+      <button class="btn primary block" id="nh-retry">جرّب تاني</button>
+      <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>
+    `, {
+      onOpen() {
+        $('#nh-retry').addEventListener('click', () => {
+          const cur = App.notifyInfo();
+          if (cur.perm === 'granted') { UI.close(); App.syncReminder(); UI.toast('الإشعارات اتفعّلت ✅', 'good', '🔔'); App.render(); return; }
+          if (cur.perm === 'default' && 'Notification' in window) {
+            Notification.requestPermission().then(p => {
+              if (p === 'granted') { UI.close(); App.syncReminder(); UI.toast('الإشعارات اتفعّلت ✅', 'good', '🔔'); App.render(); }
+              else UI.toast('المتصفح لسه رافض. افتحها من إعدادات الموقع زي الخطوات اللي فوق.', 'error', '🔔');
+            });
+          } else {
+            UI.toast('لسه مقفولة من المتصفح. افتحها من إعدادات الموقع الأول.', '', '🔔');
+          }
+        });
+      }
+    });
+  };
+
+  /* ---------------- النسخ التلقائية ---------------- */
+  UI.autoBackups = function () {
+    const list = S.autoBackups();
+    UI.modal(`
+      <h3>النسخ التلقائية 🗂️</h3>
+      <p class="msub">عاداتي بيعمل نسخة كاملة لوحده كل أسبوع ويحتفظ بآخر 4 نسخ جوه التطبيق — من غير ما تعمل حاجة.</p>
+      ${list.length ? `<div class="sec-list">${list.map(b => `
+        <button class="sec-item" data-restore-auto="${b.date}">
+          <span class="si">🗂️</span>
+          <span class="st"><b>${arDate(b.date)}</b><span>${num(b.habits)} عادة · ${num(b.days)} يوم سجل · ${b.size}</span></span>
+          <span class="arrow">›</span>
+        </button>`).join('')}</div>`
+      : '<p class="msub">لسه مفيش نسخ تلقائية. أول نسخة بتتعمل تلقائيًا بعد أول أسبوع من الاستخدام.</p>'}
+      <p class="hintline" style="margin:10px 0 0">النسخ دي جوه المتصفح على نفس الجهاز — بتحميك من الغلط (استيراد غلط أو مسح بالغلط)، لكن مش بتحميك لو الجهاز نفسه ضاع. عشان كده نزّل ملف من «تصدير نسخة احتياطية» كل فترة.</p>
+      <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>
+    `);
+  };
+
   /* ---------------- habit editor ---------------- */
-  UI.habitEditor = function (habit) {
-    const h = habit || {};
+  UI.habitEditor = function (habit, prefill) {
+    const h = habit || prefill || {};
     const isEdit = !!habit;
     const icons = D.ICONS.map(i => `<button type="button" data-hicon="${i}" class="${(h.icon || '⭐') === i ? 'on' : ''}">${i}</button>`).join('');
     const colors = D.COLORS.map(c => `<button type="button" class="swatch ${(h.color || D.COLORS[0]) === c ? 'on' : ''}" data-hcolor="${c}" aria-label="لون"><i style="background:${c}"></i></button>`).join('');
@@ -3199,7 +3388,11 @@ window.DATA = (function () {
             reminder: $('#h-rem').value || ''
           };
           if (isEdit) { S.updateHabit(habit.id, data); UI.toast('تم حفظ التعديلات', 'good'); }
-          else { S.addHabit(data); UI.toast('اتضافت العادة ✨', 'good', '🌱'); }
+          else {
+            S.addHabit(data); UI.toast('اتضافت العادة ✨', 'good', '🌱');
+            // إضافة عادة معناها إن المستخدم بدأ — حتى لو جاي من مشاركة واردة
+            if (!S.state.profile.onboarded) { S.state.profile.onboarded = true; S.save(); App.go('#/today'); }
+          }
           UI.close(); App.render();
         });
         if (isEdit) {
@@ -3872,7 +4065,7 @@ window.DATA = (function () {
     App.go('#/today');
     App.render();
     if (S.state.profile.reminders && 'Notification' in window && Notification.permission === 'default') {
-      setTimeout(() => App.askNotify(), 700);
+      setTimeout(() => App.askNotify({ silent: true }), 700);
     }
   };
 
@@ -4036,6 +4229,19 @@ window.DATA = (function () {
     const accept = closest('[data-accept-chal]');
     if (accept && App.pendingChallenge) { UI.acceptChallenge(App.pendingChallenge); return; }
 
+    const restoreAuto = closest('[data-restore-auto]');
+    if (restoreAuto) {
+      const date = restoreAuto.dataset.restoreAuto;
+      UI.confirm('استرجاع نسخة تلقائية', 'هيتم استبدال كل بياناتك الحالية بالنسخة اللي اتاخدت يوم ' + arDate(date) + '. وتقدر ترجع زي ما كنت بعدها.', 'استرجع', true, () => {
+        const snap = S.stateSnapshot();
+        if (S.restoreAutoBackup(date)) {
+          App.render();
+          UI.toast('رجعت نسخة ' + arDate(date), 'good', '🗂️', { label: 'تراجع', onClick: () => { S.restoreState(snap); App.render(); UI.toast('رجعت زي ما كانت', '', '↩️'); } });
+        } else UI.toast('مش قادر أرجّع النسخة دي', 'error', '⚠️');
+      });
+      return;
+    }
+
     const unarch = closest('[data-unarchive]');
     if (unarch) { S.archiveHabit(unarch.dataset.unarchive, false); UI.toast('رجعت العادة', 'good'); App.render(); return; }
 
@@ -4074,6 +4280,12 @@ window.DATA = (function () {
       App.render();
     } else if (a === 'test-notify') {
       App.testNotify();
+    } else if (a === 'notify-request') {
+      App.askNotify();
+    } else if (a === 'notify-help') {
+      UI.notifyHelp();
+    } else if (a === 'auto-backups') {
+      UI.autoBackups();
     } else if (a === 'share-card') {
       UI.shareImage(() => window.ShareCard.draw(), 'aadati-' + S.today() + '.png', 'بطاقة مشاركة', 'صورة جاهزة للمشاركة على واتساب أو في الستوري.');
     } else if (a === 'share-week') {
@@ -4230,6 +4442,7 @@ window.DATA = (function () {
     opts: {},
     filter: 'all',
     pendingChallenge: null,
+    pendingShare: null,
     lastDay: S.today(),
 
     go(hash) {
@@ -4293,6 +4506,7 @@ window.DATA = (function () {
       this.lastDay = S.today();
       // keep the current day selected when re-rendering today's view
       if (this.route === 'today' && this.opts.date && this.opts.date > S.today()) this.opts.date = S.today();
+      try { this.syncReminder(); } catch (e) {}
     },
 
     parseHash() {
@@ -4320,16 +4534,54 @@ window.DATA = (function () {
       }
     },
 
-    askNotify() {
-      if (!('Notification' in window)) {
-        UI.toast('المتصفح ده مش بيدعم التنبيهات. هنستخدم تنبيهات جوه التطبيق.', '', '🔔');
-        return;
+    /* مشاركة واردة من تطبيق تاني (share_target في الـ manifest) */
+    parseShare() {
+      try {
+        const q = new URLSearchParams(location.search || '');
+        const text = (q.get('text') || '').trim();
+        const url = (q.get('url') || '').trim();
+        const title = (q.get('title') || '').trim();
+        if (!text && !url && !title) return null;
+        // ننضّف العنوان عشان إعادة التحميل ما تعيدش نفس المشاركة
+        try { history.replaceState(null, '', location.pathname + (location.hash || '')); } catch (e) {}
+        return { text: text.slice(0, 1200), url: url.slice(0, 600), title: title.slice(0, 200) };
+      } catch (e) { return null; }
+    },
+
+    /* ---------------- الإشعارات: مسار واحد ---------------- */
+    notifyInfo() {
+      const supported = 'Notification' in window;
+      const perm = supported ? Notification.permission : 'unsupported';
+      return { supported: supported, perm: perm, on: supported && perm === 'granted' };
+    },
+
+    /* الطلب الوحيد للإذن — الإعدادات وأول تشغيل بيستخدموا الدالة دي */
+    askNotify(opts) {
+      const o = opts || {};
+      const info = this.notifyInfo();
+      if (!info.supported) {
+        if (!o.silent) UI.toast('المتصفح ده مش بيدعم الإشعارات. هنبهّتك جوه التطبيق بدل كده.', '', '🔔');
+        return Promise.resolve('unsupported');
       }
-      if (Notification.permission === 'granted') { UI.toast('التنبيهات مفعّلة ✅', 'good', '🔔'); return; }
-      if (Notification.permission === 'denied') { UI.toast('التنبيهات مرفوضة من إعدادات المتصفح. فعّلها من إعدادات الموقع.', 'error', '🔔'); return; }
-      Notification.requestPermission().then(p => {
-        if (p === 'granted') UI.toast('تمام، هنبعتلك تذكير في وقته', 'good', '🔔');
-      });
+      if (info.perm === 'granted') {
+        this.syncReminder();
+        if (!o.silent) UI.toast('الإشعارات مفعّلة ✅', 'good', '🔔');
+        return Promise.resolve('granted');
+      }
+      if (info.perm === 'denied') {
+        if (!o.silent) UI.notifyHelp();
+        return Promise.resolve('denied');
+      }
+      return Notification.requestPermission().then(p => {
+        if (p === 'granted') {
+          UI.toast('تمام، هنبعتلك تذكير في وقته', 'good', '🔔');
+          this.syncReminder();
+          App.render();
+        } else if (p === 'denied' && !o.silent) {
+          UI.notifyHelp();
+        }
+        return p;
+      }).catch(() => 'denied');
     },
 
     testNotify() {
@@ -4342,10 +4594,72 @@ window.DATA = (function () {
             return;
           } catch (e) { /* fall through */ }
         }
-        UI.toast('التنبيهات مش متاحة هنا. هنبهّتك جوه التطبيق بدل كده.', '', '🔔');
+        UI.toast('الإشعارات مش متاحة هنا. هنبهّتك جوه التطبيق بدل كده.', '', '🔔');
       };
-      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(fire);
-      else fire();
+      if (!('Notification' in window)) { fire(); return; }
+      if (Notification.permission === 'granted') fire();
+      else this.askNotify();
+    },
+
+    /* صورة التذكير اللي الـ service worker بيقراها والتطبيق مقفول */
+    reminderSnapshot() {
+      const st = S.state, p = st.profile, key = S.today();
+      const live = st.habits.filter(h => !h.archivedAt && S.scheduledOn(h, key));
+      const pending = live.filter(h => ['done', 'skipped', 'shielded'].indexOf(S.statusOn(key, h)) === -1);
+      const one = pending.length === 1;
+      return {
+        date: key,
+        on: !!p.reminders,
+        time: p.reminderTime || '20:00',
+        quiet: !!p.quiet,
+        quietFrom: p.quietFrom || '23:00',
+        quietTo: p.quietTo || '07:00',
+        pending: pending.length,
+        total: live.length,
+        title: 'عاداتي — تذكير',
+        body: pending.length
+          ? 'فاضل ' + num(pending.length) + (one ? ' عادة' : ' عادات') + ' النهارده' + (pending.length ? ': ' + pending.slice(0, 2).map(h => h.name).join('، ') : '') + '. ابدأ بواحدة 💪'
+          : ''
+      };
+    },
+
+    syncReminder() {
+      const self_ = this;
+      try {
+        if (!('caches' in window)) return;
+        const url = new URL('./__reminder', location.href).href;
+        const snap = this.reminderSnapshot();
+        if (this._snapJson === JSON.stringify(snap)) return;
+        caches.open('aadati-meta').then(c => c.match(url)
+          .then(r => (r ? r.json().catch(() => null) : null))
+          .then(prev => {
+            if (prev && prev.lastShown) snap.lastShown = prev.lastShown;
+            const json = JSON.stringify(snap);
+            if (self_._snapJson === json) return;
+            self_._snapJson = json;
+            return c.put(url, new Response(json, { headers: { 'Content-Type': 'application/json' } }));
+          })).catch(() => {});
+      } catch (e) { /* لو فشل مش مشكلة */ }
+      // الخلفية الدورية: بتخلّي التذكير اليومي يوصل والتطبيق مقفول (كروم أندرويد بعد التثبيت)
+      try {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.ready.then(reg => {
+            if (reg.periodicSync && reg.periodicSync.register) {
+              reg.periodicSync.register('aadati-daily', { minInterval: 12 * 60 * 60 * 1000 }).catch(() => {});
+            }
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    },
+
+    // لو الإذن اتغيّر من إعدادات المتصفح، الصفحة تتحدّث لوحدها
+    watchNotify() {
+      try {
+        if (!navigator.permissions || !navigator.permissions.query) return;
+        navigator.permissions.query({ name: 'notifications' }).then(st => {
+          st.onchange = () => { if (App.route === 'settings') App.render(); };
+        }).catch(() => {});
+      } catch (e) {}
     }
   };
 
@@ -4444,8 +4758,18 @@ window.DATA = (function () {
     }
 
     window.addEventListener('hashchange', () => { App.parseHash(); App.render(); });
+
+    // نسخة احتياطية تلقائية كل أسبوع (بدون ما المستخدم يعمل حاجة) — قبل الرسم عشان الشاشة تعرضها
+    try { S.autoBackupTick(); } catch (e) {}
+
     App.parseHash();
     App.render();
+    App.watchNotify();
+    App.syncReminder();
+
+    // مشاركة واردة: تظهر مرة واحدة بعد الرسم
+    const incoming = App.parseShare();
+    if (incoming) setTimeout(() => UI.incomingShare(incoming), 500);
 
     // مراجعة الأسبوع: تظهر مرة واحدة أول ما يبدأ أسبوع جديد
     setTimeout(() => {
@@ -4474,6 +4798,7 @@ window.DATA = (function () {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         if (S.today() !== App.lastDay) App.render();
+        try { S.autoBackupTick(); } catch (e) {}
         checkReminders();
       }
     });
