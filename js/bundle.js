@@ -129,6 +129,9 @@ window.DATA = (function () {
     { id: 'weekend', name: 'ويك إند منتج', desc: 'يوم مثالي في الجمعة أو السبت', icon: '🎉', tier: 'silver', metric: 'weekendPerfect', goal: 1 },
     { id: 'shield', name: 'الدرع', desc: 'استخدمت درع حماية لسلسلتك', icon: '🛡️', tier: 'bronze', metric: 'shieldsUsed', goal: 1 },
     { id: 'rich', name: 'مدّخر العملات', desc: 'جمعت 300 عملة', icon: '🪙', tier: 'silver', metric: 'coinsEarned', goal: 300 },
+    { id: 'f1', name: 'أول جلسة تركيز', desc: 'خلصت أول جلسة تركيز', icon: '⏱️', tier: 'bronze', metric: 'focusSessions', goal: 1 },
+    { id: 'f10', name: 'عشر جلسات تركيز', desc: '10 جلسات تركيز كاملة', icon: '🎧', tier: 'silver', metric: 'focusSessions', goal: 10 },
+    { id: 'fm600', name: 'عشر ساعات تركيز', desc: '600 دقيقة تركيز', icon: '🧠', tier: 'gold', metric: 'focusMinutes', goal: 600 },
     { id: 'active', name: 'ثلاثون يوم نشاط', desc: '30 يومًا فيه إنجاز واحد على الأقل', icon: '📅', tier: 'gold', metric: 'activeDays', goal: 30 },
     { id: 'perfectweek', name: 'أسبوع ذهبي', desc: 'كل أيام الأسبوع مثالية', icon: '🏵️', tier: 'epic', metric: 'perfectWeeks', goal: 1 },
     { id: 'note1', name: 'أول ملاحظة', desc: 'كتبت أول ملاحظة على عادة', icon: '📝', tier: 'bronze', metric: 'notesTotal', goal: 1 },
@@ -188,7 +191,7 @@ window.DATA = (function () {
       badges: {},
       notes: {},
       bonuses: {},
-      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0, personalCompleted: 0 },
+      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0, personalCompleted: 0, focusSessions: 0, focusMinutes: 0 },
       times: {},
       challenges: { created: [], joined: [], board: {} },
       personal: null,
@@ -409,6 +412,8 @@ window.DATA = (function () {
       weekendPerfect: state.counters.weekendPerfect || 0,
       shieldsUsed: state.counters.shieldsUsed || 0,
       personalCompleted: state.counters.personalCompleted || 0,
+      focusSessions: state.counters.focusSessions || 0,
+      focusMinutes: state.counters.focusMinutes || 0,
       perfectWeeks: countPerfectWeeks(),
       seasonDays: (function () { try { return seasonInfo().days; } catch (e) { return 0; } })()
     };
@@ -438,6 +443,17 @@ window.DATA = (function () {
       if (val >= b.goal) { state.badges[b.id] = today(); unlocked.push(b); }
     });
     return unlocked;
+  }
+
+  function logFocus(minutes) {
+    const m = Math.max(1, Math.round(Number(minutes) || 0));
+    state.counters.focusSessions = (state.counters.focusSessions || 0) + 1;
+    state.counters.focusMinutes = (state.counters.focusMinutes || 0) + m;
+    state.xp = (state.xp || 0) + 5;
+    save();
+    const badges = checkBadges();
+    save();
+    return { badges, sessions: state.counters.focusSessions, minutes: state.counters.focusMinutes };
   }
 
   function addXp(n) {
@@ -1157,7 +1173,7 @@ window.DATA = (function () {
     weeklyGoalOf, weeklyProgress,
     addHabit, updateHabit, deleteHabit, archiveHabit, habitSnapshot, restoreHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
-    seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear,
+    seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear, logFocus,
     exportJSON, exportCSV, importJSON, importCSV, decodeCSVBytes, reset, stateSnapshot, restoreState
   };
 })();
@@ -2407,6 +2423,8 @@ window.DATA = (function () {
           <div class="metric"><span class="ico">🔥</span><b>${num(s.bestStreak)}</b><span>أطول سلسلة</span></div>
           <div class="metric"><span class="ico">☀️</span><b>${num(s.perfectDays)}</b><span>يوم مثالي</span></div>
           <div class="metric"><span class="ico">📅</span><b>${num(s.activeDays)}</b><span>يوم فيه إنجاز</span></div>
+          <div class="metric"><span class="ico">⏱️</span><b>${num(s.focusMinutes)}</b><span>دقيقة تركيز</span></div>
+          <div class="metric"><span class="ico">🎧</span><b>${num(s.focusSessions)}</b><span>جلسة تركيز</span></div>
         </div>
       </section>
 
@@ -3176,6 +3194,8 @@ window.DATA = (function () {
                 UI.close();
                 if (!ok) { UI.toast('اتوقفت الجلسة', '', '⏸️'); return; }
                 UI.sound('badge'); UI.haptic([20, 70, 20]);
+                const lf = S.logFocus(mins);
+                if (lf && lf.badges && lf.badges.length) lf.badges.forEach((bd, i) => setTimeout(() => UI.toast(`وسم جديد: ${bd.name}`, 'gold', bd.icon), 400 * (i + 1)));
                 const stt = S.statusOn(S.today(), h);
                 UI.toast(`خلصت جلسة ${num(mins)} دقيقة في ${h.name} 💪`, 'gold', '⏱️',
                   stt === 'done' ? undefined : { label: 'علّم العادة', onClick: () => { S.toggle(S.today(), h.id); App.render(); UI.sound('done'); } });
