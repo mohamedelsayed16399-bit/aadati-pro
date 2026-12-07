@@ -1470,7 +1470,7 @@ window.DATA = (function () {
     // header
     ctx.fillStyle = 'rgba(255,255,255,.62)';
     ctx.font = '600 34px ' + FONT;
-    ctx.fillText('تطبيق عاداتي · آخر 7 أيام', W / 2, 92);
+    ctx.fillText('تطبيق عاداتي · آخر ' + num(7) + ' أيام', W / 2, 92);
 
     ctx.fillStyle = '#f5c451';
     ctx.font = '700 30px ' + FONT;
@@ -1637,7 +1637,7 @@ window.DATA = (function () {
 
     ctx.fillStyle = 'rgba(255,255,255,.62)';
     ctx.font = '600 34px ' + FONT;
-    ctx.fillText('تطبيق عاداتي · آخر 30 يوم', W / 2, 92);
+    ctx.fillText('تطبيق عاداتي · آخر ' + num(30) + ' يوم', W / 2, 92);
     const sd = S.parseKey(keys[0]), ed = S.parseKey(endK);
     ctx.fillStyle = '#f5c451';
     ctx.font = '700 30px ' + FONT;
@@ -2106,7 +2106,7 @@ window.DATA = (function () {
           <div style="font-size:24px">🎯</div>
           <div style="flex:1;min-width:0">
             <div style="font-size:13.5px;font-weight:800">تحدي شخصي</div>
-            <div class="card-sub">اختار عادة والتزم بيها كل يوم — 7 أو 21 أو 30 يوم</div>
+            <div class="card-sub">اختار عادة والتزم بيها كل يوم — ${num(7)} أو ${num(21)} أو ${num(30)} يوم</div>
           </div>
           <button class="btn sm" data-act="pc-start">ابدأ</button>
         </div>
@@ -2263,7 +2263,7 @@ window.DATA = (function () {
         <div class="metric"><span class="ico">🔥</span><b>${num(s.current)}</b><span>سلسلة حالية</span></div>
         <div class="metric"><span class="ico">🏅</span><b>${num(s.best)}</b><span>أطول سلسلة</span></div>
         <div class="metric"><span class="ico">✅</span><b>${num(s.allTime)}</b><span>مرة مكتملة</span></div>
-        <div class="metric"><span class="ico">📊</span><b>${num(Math.round(s.rate * 100))}%</b><span>آخر 12 أسبوع</span></div>
+        <div class="metric"><span class="ico">📊</span><b>${num(Math.round(s.rate * 100))}%</b><span>آخر ${num(12)} أسبوع</span></div>
       </div>
       <div class="card pad-sm" style="margin-top:12px">
         <div class="heatmap">${cells}</div>
@@ -2394,8 +2394,8 @@ window.DATA = (function () {
           <div class="card-sub" style="margin-top:10px;line-height:1.6">أفضل يوم: <b>${esc(bestDayName)}</b> · ${esc(review)}</div>
           <div class="btn-row" style="margin-top:12px">
             <button class="btn sm" data-act="week-review">📊 مراجعة الأسبوع اللي فات</button>
-            <button class="btn sm" data-act="share-week">📸 صورة آخر 7 أيام</button>
-            <button class="btn sm" data-act="share-month">🗓️ صورة آخر 30 يوم</button>
+            <button class="btn sm" data-act="share-week">📸 صورة آخر ${num(7)} أيام</button>
+            <button class="btn sm" data-act="share-month">🗓️ صورة آخر ${num(30)} يوم</button>
           </div>
         </div>
       </section>
@@ -2452,7 +2452,7 @@ window.DATA = (function () {
       </section>
 
       <section class="section">
-        <div class="section-head"><h2>خريطة الالتزام</h2><span class="hint">آخر 12 أسبوع</span></div>
+        <div class="section-head"><h2>خريطة الالتزام</h2><span class="hint">آخر ${num(12)} أسبوع</span></div>
         <div class="card pad-sm">
           <div class="heatmap">${cells}</div>
           <div class="legend"><span>أقل</span><i class="hm"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i><span>أكثر</span></div>
@@ -2465,7 +2465,7 @@ window.DATA = (function () {
       </section>
 
       ${rows ? `<section class="section">
-        <div class="section-head"><h2>تفاصيل كل عادة</h2><span class="hint">آخر 30 يوم</span></div>
+        <div class="section-head"><h2>تفاصيل كل عادة</h2><span class="hint">آخر ${num(30)} يوم</span></div>
         <div class="card pad-sm"><table class="htable">
           <thead><tr><th>العادة</th><th>سلسلة</th><th>نسبة</th><th>مرات</th></tr></thead>
           <tbody>${rows}</tbody>
@@ -2609,9 +2609,9 @@ window.DATA = (function () {
           <div class="field">
             <label>المدة</label>
             <div class="chips" id="ch-days">
-              <button class="chip on" data-days="7">7 أيام</button>
-              <button class="chip" data-days="14">14 يوم</button>
-              <button class="chip" data-days="30">30 يوم</button>
+              <button class="chip on" data-days="7">${num(7)} أيام</button>
+              <button class="chip" data-days="14">${num(14)} يوم</button>
+              <button class="chip" data-days="30">${num(30)} يوم</button>
             </div>
           </div>
           <button class="btn primary block" data-act="create-challenge">أنشئ التحدي وابعت اللينك</button>
@@ -2970,7 +2970,7 @@ window.DATA = (function () {
       onOpen() {
         document.getElementById('fd-share').addEventListener('click', () => {
           UI.close();
-          setTimeout(() => UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-week-' + S.today() + '.png', 'سلسلتك بدأت', 'صورة ملخص آخر 7 أيام — ابعتها لصاحبك على واتساب أو في الستوري.'), 150);
+          setTimeout(() => UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-week-' + S.today() + '.png', 'سلسلتك بدأت', 'صورة ملخص آخر ' + num(7) + ' أيام — ابعتها لصاحبك على واتساب أو في الستوري.'), 150);
         });
         document.getElementById('fd-chal').addEventListener('click', () => {
           UI.close();
@@ -3019,7 +3019,7 @@ window.DATA = (function () {
         const b = document.getElementById('sm-share');
         if (b) b.addEventListener('click', () => {
           UI.close();
-          setTimeout(() => UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-streak-' + S.today() + '.png', 'سلسلة ' + num(days) + ' يوم', 'صورة ملخص آخر 7 أيام — ابعتها لصاحبك.'), 150);
+          setTimeout(() => UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-streak-' + S.today() + '.png', 'سلسلة ' + num(days) + ' يوم', 'صورة ملخص آخر ' + num(7) + ' أيام — ابعتها لصاحبك.'), 150);
         });
       }
     });
@@ -3059,7 +3059,7 @@ window.DATA = (function () {
           <button type="button" data-htype="simple" class="${isCount ? '' : 'on'}">مرة واحدة</button>
           <button type="button" data-htype="count" class="${isCount ? 'on' : ''}">عدّاد</button>
         </div>
-        <div class="hintline">العدّاد للعادات اللي بتتكرر (8 أكواب ماء، 5000 خطوة...)</div>
+        <div class="hintline">العدّاد للعادات اللي بتتكرر (${num(8)} أكواب ماء، ${num(5000)} خطوة...)</div>
       </div>
       <div class="field" id="h-target-wrap" style="${isCount ? '' : 'display:none'}">
         <label for="h-target">الهدف اليومي</label>
@@ -3194,9 +3194,9 @@ window.DATA = (function () {
     UI.modal(`<h3>⏱️ جلسة تركيز</h3>
       <p class="msub">${h.icon} ${esc(h.name)} — اختار المدة وسيب الشاشة مفتوحة. في الآخر هيوصلك صوت وتنبيه.</p>
       <div class="btn-row">
-        <button class="btn" data-min="15" style="flex:1">15 دقيقة</button>
-        <button class="btn primary" data-min="25" style="flex:1">25 دقيقة</button>
-        <button class="btn" data-min="45" style="flex:1">45 دقيقة</button>
+        <button class="btn" data-min="15" style="flex:1">${num(15)} دقيقة</button>
+        <button class="btn primary" data-min="25" style="flex:1">${num(25)} دقيقة</button>
+        <button class="btn" data-min="45" style="flex:1">${num(45)} دقيقة</button>
       </div>
       <div class="modal-actions"><button class="btn block" data-close="1">إلغاء</button></div>`, {
       onOpen() {
@@ -3249,7 +3249,7 @@ window.DATA = (function () {
       <p class="msub">${esc((!h.days || h.days === 'all') ? 'كل يوم' : h.days.map(d => S.DAY_NAMES[d]).join('، '))} · ${(D.DIFFICULTY[h.difficulty] || D.DIFFICULTY[1]).label}</p>
       <div class="sec-list">
         <button class="sec-item" data-qdetail="1"><span class="si">📊</span><span class="st"><b>تفاصيل العادة</b><span>سلاسلك، نسبتك، وأقوى أيامك</span></span><span class="arrow">›</span></button>
-        <button class="sec-item" data-qfocus="1"><span class="si">⏱️</span><span class="st"><b>جلسة تركيز</b><span>مؤقّت 15 / 25 / 45 دقيقة على العادة دي</span></span><span class="arrow">›</span></button>
+        <button class="sec-item" data-qfocus="1"><span class="si">⏱️</span><span class="st"><b>جلسة تركيز</b><span>مؤقّت ${num(15)} / ${num(25)} / ${num(45)} دقيقة على العادة دي</span></span><span class="arrow">›</span></button>
         <button class="sec-item" data-qedit="1"><span class="si">✏️</span><span class="st"><b>تعديل العادة</b><span>الاسم، الأيام، التذكير، الصعوبة</span></span><span class="arrow">›</span></button>
         <button class="sec-item" data-qskip="1"><span class="si">⏭️</span><span class="st"><b>${stt === 'skipped' ? 'إلغاء التخطي' : 'تخطي اليوم بعذر'}</b><span>السلسلة مش هتتكسر، بس مفيش نقاط</span></span><span class="arrow">›</span></button>
         <button class="sec-item" data-qshield="1"><span class="si">🛡️</span><span class="st"><b>حماية اليوم بدرع</b><span>عندك ${num(S.state.shields)} درع · كل درع بيحمي يوم فايت</span></span><span class="arrow">›</span></button>
@@ -3999,9 +3999,9 @@ window.DATA = (function () {
     } else if (a === 'share-card') {
       UI.shareImage(() => window.ShareCard.draw(), 'aadati-' + S.today() + '.png', 'بطاقة مشاركة', 'صورة جاهزة للمشاركة على واتساب أو في الستوري.');
     } else if (a === 'share-week') {
-      UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-week-' + S.today() + '.png', 'آخر 7 أيام', 'صورة ملخص آخر 7 أيام — نسبة الإنجاز، أيامك، وأقوى عاداتك.');
+      UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-week-' + S.today() + '.png', 'آخر ' + num(7) + ' أيام', 'صورة ملخص آخر ' + num(7) + ' أيام — نسبة الإنجاز، أيامك، وأقوى عاداتك.');
     } else if (a === 'share-month') {
-      UI.shareImage(() => window.ShareCard.drawMonth(), 'aadati-month-' + S.today() + '.png', 'آخر 30 يوم', 'صورة ملخص آخر 30 يوم — خريطة أيامك، نسبتك، وأقوى عاداتك.');
+      UI.shareImage(() => window.ShareCard.drawMonth(), 'aadati-month-' + S.today() + '.png', 'آخر ' + num(30) + ' يوم', 'صورة ملخص آخر ' + num(30) + ' يوم — خريطة أيامك، نسبتك، وأقوى عاداتك.');
     } else if (a === 'share-progress') {
       const s = S.computeStats();
       const H = { zero: 'عادة', one: 'عادة واحدة', two: 'عادتين', few: 'عادات', many: 'عادة' };
@@ -4294,7 +4294,7 @@ window.DATA = (function () {
         return;
       } catch (e) { /* fall through */ }
     }
-    UI.toast(title + ' — ' + body, '', '🔔', snoozeKey ? { label: 'أجّل 30 دقيقة', onClick: () => snoozeReminder(snoozeKey) } : undefined);
+    UI.toast(title + ' — ' + body, '', '🔔', snoozeKey ? { label: 'أجّل ' + num(30) + ' دقيقة', onClick: () => snoozeReminder(snoozeKey) } : undefined);
   }
 
   function inQuietHours(p, hhmm) {
