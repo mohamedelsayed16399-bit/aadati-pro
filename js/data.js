@@ -129,6 +129,8 @@ window.DATA = (function () {
     { id: 'weekend', name: 'ويك إند منتج', desc: 'يوم مثالي في الجمعة أو السبت', icon: '🎉', tier: 'silver', metric: 'weekendPerfect', goal: 1 },
     { id: 'shield', name: 'الدرع', desc: 'استخدمت درع حماية لسلسلتك', icon: '🛡️', tier: 'bronze', metric: 'shieldsUsed', goal: 1 },
     { id: 'rich', name: 'مدّخر العملات', desc: 'جمعت 300 عملة', icon: '🪙', tier: 'silver', metric: 'coinsEarned', goal: 300 },
+    { id: 'b1', name: 'أول مضاعف', desc: 'شغّلت مضاعف النقاط أول مرة', icon: '⚡', tier: 'bronze', metric: 'boosts', goal: 1 },
+    { id: 'b5', name: 'خمس مضاعفات', desc: 'شغّلت مضاعف النقاط 5 مرات', icon: '🌩️', tier: 'silver', metric: 'boosts', goal: 5 },
     { id: 'f1', name: 'أول جلسة تركيز', desc: 'خلصت أول جلسة تركيز', icon: '⏱️', tier: 'bronze', metric: 'focusSessions', goal: 1 },
     { id: 'f10', name: 'عشر جلسات تركيز', desc: '10 جلسات تركيز كاملة', icon: '🎧', tier: 'silver', metric: 'focusSessions', goal: 10 },
     { id: 'fm600', name: 'عشر ساعات تركيز', desc: '600 دقيقة تركيز', icon: '🧠', tier: 'gold', metric: 'focusMinutes', goal: 600 },
@@ -152,8 +154,9 @@ window.DATA = (function () {
   ];
 
   const SHIELD_COST = 80;
+  const BOOST_COST = 150;
   const PERFECT_BONUS = { xp: 25, coins: 12 };
   const PERSONAL_BONUS = { xp: 60, coins: 25 };
 
-  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SEASONS, SHIELD_COST, PERFECT_BONUS, PERSONAL_BONUS };
+  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SEASONS, SHIELD_COST, BOOST_COST, PERFECT_BONUS, PERSONAL_BONUS };
 })();
