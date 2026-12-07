@@ -227,7 +227,7 @@
           <div style="font-size:24px">🎯</div>
           <div style="flex:1;min-width:0">
             <div style="font-size:13.5px;font-weight:800">تحدي شخصي</div>
-            <div class="card-sub">اختار عادة والتزم بيها كل يوم — ٧ أو ٢١ أو ٣٠ يوم</div>
+            <div class="card-sub">اختار عادة والتزم بيها كل يوم — 7 أو 21 أو 30 يوم</div>
           </div>
           <button class="btn sm" data-act="pc-start">ابدأ</button>
         </div>
@@ -384,7 +384,7 @@
         <div class="metric"><span class="ico">🔥</span><b>${num(s.current)}</b><span>سلسلة حالية</span></div>
         <div class="metric"><span class="ico">🏅</span><b>${num(s.best)}</b><span>أطول سلسلة</span></div>
         <div class="metric"><span class="ico">✅</span><b>${num(s.allTime)}</b><span>مرة مكتملة</span></div>
-        <div class="metric"><span class="ico">📊</span><b>${num(Math.round(s.rate * 100))}%</b><span>آخر ١٢ أسبوع</span></div>
+        <div class="metric"><span class="ico">📊</span><b>${num(Math.round(s.rate * 100))}%</b><span>آخر 12 أسبوع</span></div>
       </div>
       <div class="card pad-sm" style="margin-top:12px">
         <div class="heatmap">${cells}</div>
@@ -515,8 +515,8 @@
           <div class="card-sub" style="margin-top:10px;line-height:1.6">أفضل يوم: <b>${esc(bestDayName)}</b> · ${esc(review)}</div>
           <div class="btn-row" style="margin-top:12px">
             <button class="btn sm" data-act="week-review">📊 مراجعة الأسبوع اللي فات</button>
-            <button class="btn sm" data-act="share-week">📸 صورة آخر ٧ أيام</button>
-            <button class="btn sm" data-act="share-month">🗓️ صورة آخر ٣٠ يوم</button>
+            <button class="btn sm" data-act="share-week">📸 صورة آخر 7 أيام</button>
+            <button class="btn sm" data-act="share-month">🗓️ صورة آخر 30 يوم</button>
           </div>
         </div>
       </section>
@@ -573,7 +573,7 @@
       </section>
 
       <section class="section">
-        <div class="section-head"><h2>خريطة الالتزام</h2><span class="hint">آخر ١٢ أسبوع</span></div>
+        <div class="section-head"><h2>خريطة الالتزام</h2><span class="hint">آخر 12 أسبوع</span></div>
         <div class="card pad-sm">
           <div class="heatmap">${cells}</div>
           <div class="legend"><span>أقل</span><i class="hm"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i><span>أكثر</span></div>
@@ -586,7 +586,7 @@
       </section>
 
       ${rows ? `<section class="section">
-        <div class="section-head"><h2>تفاصيل كل عادة</h2><span class="hint">آخر ٣٠ يوم</span></div>
+        <div class="section-head"><h2>تفاصيل كل عادة</h2><span class="hint">آخر 30 يوم</span></div>
         <div class="card pad-sm"><table class="htable">
           <thead><tr><th>العادة</th><th>سلسلة</th><th>نسبة</th><th>مرات</th></tr></thead>
           <tbody>${rows}</tbody>
@@ -730,9 +730,9 @@
           <div class="field">
             <label>المدة</label>
             <div class="chips" id="ch-days">
-              <button class="chip on" data-days="7">٧ أيام</button>
-              <button class="chip" data-days="14">١٤ يوم</button>
-              <button class="chip" data-days="30">٣٠ يوم</button>
+              <button class="chip on" data-days="7">7 أيام</button>
+              <button class="chip" data-days="14">14 يوم</button>
+              <button class="chip" data-days="30">30 يوم</button>
             </div>
           </div>
           <button class="btn primary block" data-act="create-challenge">أنشئ التحدي وابعت اللينك</button>
