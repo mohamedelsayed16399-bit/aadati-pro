@@ -1,5 +1,5 @@
 /* عاداتي — service worker: يعمل أوفلاين ويحدّث نفسه */
-const CACHE = 'aadati-v3.17.10';
+const CACHE = 'aadati-v3.17.11';
 const ASSETS = [
   './',
   './index.html',
