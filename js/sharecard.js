@@ -214,7 +214,7 @@
     // header
     ctx.fillStyle = 'rgba(255,255,255,.62)';
     ctx.font = '600 34px ' + FONT;
-    ctx.fillText('تطبيق عاداتي · آخر 7 أيام', W / 2, 92);
+    ctx.fillText('تطبيق عاداتي · آخر ' + num(7) + ' أيام', W / 2, 92);
 
     ctx.fillStyle = '#f5c451';
     ctx.font = '700 30px ' + FONT;
@@ -381,7 +381,7 @@
 
     ctx.fillStyle = 'rgba(255,255,255,.62)';
     ctx.font = '600 34px ' + FONT;
-    ctx.fillText('تطبيق عاداتي · آخر 30 يوم', W / 2, 92);
+    ctx.fillText('تطبيق عاداتي · آخر ' + num(30) + ' يوم', W / 2, 92);
     const sd = S.parseKey(keys[0]), ed = S.parseKey(endK);
     ctx.fillStyle = '#f5c451';
     ctx.font = '700 30px ' + FONT;
