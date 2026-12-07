@@ -380,7 +380,7 @@
                 const lf = S.logFocus(mins);
                 const bdNames = (lf && lf.badges ? lf.badges.map(b => b.name) : []);
                 const stt = S.statusOn(S.today(), h);
-                const msg = `خلصت جلسة ${num(mins)} دقيقة في ${h.name}` + (bdNames.length ? ` · وسم جديد: ${bdNames.join(' · ')}` : '');
+                const msg = `جلسة ${num(mins)} دقيقة ✓ ${h.name}` + (bdNames.length ? ` · وسم: ${bdNames.join(' · ')}` : '');
                 UI.toast(msg, 'gold', '⏱️',
                   stt === 'done' ? undefined : { label: 'علّم العادة', onClick: () => { S.toggle(S.today(), h.id); App.render(); UI.sound('done'); } });
               };
@@ -1137,7 +1137,13 @@
     if (!act) return;
     const a = act.dataset.act;
     if (a === 'add-habit') UI.habitEditor(null);
-    else if (a === 'buy-shield') {
+    else if (a === 'buy-boost') {
+      const r = S.buyBoost();
+      if (r === 'ok') { UI.toast('مضاعف النقاط شغال النهارده ⚡ كل نقطة بتتحسب ×2', 'gold', '⚡'); UI.sound('badge'); UI.confetti(); }
+      else if (r === 'already') UI.toast('المضاعف شغال النهارده بالفعل', '', '⚡');
+      else UI.toast(`محتاج ${num(D.BOOST_COST)} عملة. عندك ${num(S.state.coins)}.`, 'error', '🪙');
+      App.render();
+    } else if (a === 'buy-shield') {
       if (S.buyShield()) { UI.toast('اتشترى درع حماية 🛡️', 'good'); UI.sound('badge'); }
       else UI.toast(`محتاج ${num(D.SHIELD_COST)} عملة. عندك ${num(S.state.coins)}.`, 'error', '🪙');
       App.render();
