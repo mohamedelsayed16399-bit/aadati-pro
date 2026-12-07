@@ -153,7 +153,7 @@
         return;
       } catch (e) { /* fall through */ }
     }
-    UI.toast(title + ' — ' + body, '', '🔔', snoozeKey ? { label: 'أجّل ٣٠ دقيقة', onClick: () => snoozeReminder(snoozeKey) } : undefined);
+    UI.toast(title + ' — ' + body, '', '🔔', snoozeKey ? { label: 'أجّل 30 دقيقة', onClick: () => snoozeReminder(snoozeKey) } : undefined);
   }
 
   function inQuietHours(p, hhmm) {
