@@ -132,8 +132,8 @@
     // name + level
     const name = (st.profile.name || 'صديقي').slice(0, 22);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 62px ' + FONT;
-    ctx.fillText(name, W / 2, 730);
+    fitText(ctx, name, W - 180, 78, '700', FONT);
+    ctx.fillText(name, W / 2, 726);
 
     // level pill
     const pillW = 420, pillH = 84;
@@ -571,7 +571,7 @@
 
     // challenge name
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 62px ' + FONT;
+    ctx.font = '700 62px ' + FONT;
     wrapText(ctx, c.habit || 'تحدي', W / 2, 250, W - 200, 78, 2);
 
     // ring
@@ -632,7 +632,7 @@
 
     // name + rank
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 54px ' + FONT;
+    ctx.font = '700 54px ' + FONT;
     ctx.fillText(name, W / 2, 1130);
 
     ctx.fillStyle = 'rgba(255,255,255,.62)';
