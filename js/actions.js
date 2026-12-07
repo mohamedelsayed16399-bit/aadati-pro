@@ -194,9 +194,109 @@
     $('#cf-ok').addEventListener('click', () => { UI.close(); cb(); });
   };
 
+  function arDate(k) {
+    try {
+      const p = String(k).split('-').map(Number);
+      const d = new Date(p[0], p[1] - 1, p[2]);
+      const M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+      return d.getDate() + ' ' + M[d.getMonth()];
+    } catch (e) { return k; }
+  }
+
+  /* ---------------- مشاركة واردة (share_target) ---------------- */
+  UI.incomingShare = function (sh) {
+    const text = (sh.text || '').trim();
+    const url = (sh.url || '').trim();
+    const title = (sh.title || '').trim();
+    const raw = [title, text, url].filter(Boolean).join('\n');
+    if (!raw) return;
+    const scope = location.origin + location.pathname.replace(/index\.html$/, '');
+    if (url && url.indexOf(scope) === 0 && !text) {
+      UI.toast('ده لينك عاداتي نفسه — إنت جوّاه بالفعل 👌', '', '🔗');
+      return;
+    }
+    const firstLine = (text || title || url).split('\n')[0].replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
+    const guess = firstLine.slice(0, 60);
+    UI.modal(`
+      <h3>وارد من المشاركة 📥</h3>
+      <p class="msub">وصل عاداتي حاجة من تطبيق تاني. اختار تعمل بيها إيه.</p>
+      <div class="field"><label>اللي وصل</label>
+        <div class="card-sub" style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;max-height:150px;overflow:auto;white-space:pre-wrap;word-break:break-word">${esc(raw.slice(0, 800))}</div>
+      </div>
+      <button class="btn primary block" id="is-habit">🌱 أضِفه كعادة</button>
+      <div class="btn-row" style="margin-top:8px">
+        ${url ? `<button class="btn" id="is-open" style="flex:1">🔗 افتح اللينك</button>` : ''}
+        <button class="btn" id="is-copy" style="flex:1">📋 انسخ النص</button>
+      </div>
+      <div class="modal-actions"><button class="btn ghost block" data-close="1">تجاهل</button></div>
+    `, {
+      onOpen() {
+        $('#is-habit').addEventListener('click', () => { UI.close(); UI.habitEditor(null, { name: guess }); });
+        $('#is-copy').addEventListener('click', () => {
+          if (navigator.clipboard) navigator.clipboard.writeText(raw).then(() => UI.toast('اتنسخ ✅', 'good', '📋')).catch(() => UI.toast('مش قادر أنسخ', 'error'));
+          else UI.toast('مش قادر أنسخ', 'error');
+        });
+        const op = $('#is-open');
+        if (op) op.addEventListener('click', () => window.open(url, '_blank'));
+      }
+    });
+  };
+
+  /* ---------------- إشعارات: مساعدة إعادة الإذن ---------------- */
+  UI.notifyHelp = function () {
+    const info = App.notifyInfo();
+    const denied = info.perm === 'denied';
+    UI.modal(`
+      <h3>${denied ? 'الإشعارات مقفولة من المتصفح' : 'تفعيل الإشعارات'}</h3>
+      <p class="msub">${denied
+        ? 'المتصفح رفض الإشعارات قبل كده، ولسه مقفولة. افتحها من إعدادات الموقع وبعدين دوس «جرّب تاني».'
+        : 'دوس «اسمح» على الطلب اللي هيظهر من المتصفح، وهنبعتلك تذكير في وقته.'}</p>
+      <div class="sec-list" style="margin-bottom:12px">
+        <div class="sec-item"><span class="si">1️⃣</span><span class="st"><b>دوس على القفل جنب العنوان</b><span>في شريط العنوان فوق.</span></span></div>
+        <div class="sec-item"><span class="si">2️⃣</span><span class="st"><b>إعدادات الموقع ← الإشعارات</b><span>اختار «سماح» أو «Allow».</span></span></div>
+        <div class="sec-item"><span class="si">3️⃣</span><span class="st"><b>ارجع هنا ودوس «جرّب تاني»</b><span>الحالة هتتغيّر لوحدها لو الإذن اتفتح.</span></span></div>
+      </div>
+      <button class="btn primary block" id="nh-retry">جرّب تاني</button>
+      <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>
+    `, {
+      onOpen() {
+        $('#nh-retry').addEventListener('click', () => {
+          const cur = App.notifyInfo();
+          if (cur.perm === 'granted') { UI.close(); App.syncReminder(); UI.toast('الإشعارات اتفعّلت ✅', 'good', '🔔'); App.render(); return; }
+          if (cur.perm === 'default' && 'Notification' in window) {
+            Notification.requestPermission().then(p => {
+              if (p === 'granted') { UI.close(); App.syncReminder(); UI.toast('الإشعارات اتفعّلت ✅', 'good', '🔔'); App.render(); }
+              else UI.toast('المتصفح لسه رافض. افتحها من إعدادات الموقع زي الخطوات اللي فوق.', 'error', '🔔');
+            });
+          } else {
+            UI.toast('لسه مقفولة من المتصفح. افتحها من إعدادات الموقع الأول.', '', '🔔');
+          }
+        });
+      }
+    });
+  };
+
+  /* ---------------- النسخ التلقائية ---------------- */
+  UI.autoBackups = function () {
+    const list = S.autoBackups();
+    UI.modal(`
+      <h3>النسخ التلقائية 🗂️</h3>
+      <p class="msub">عاداتي بيعمل نسخة كاملة لوحده كل أسبوع ويحتفظ بآخر 4 نسخ جوه التطبيق — من غير ما تعمل حاجة.</p>
+      ${list.length ? `<div class="sec-list">${list.map(b => `
+        <button class="sec-item" data-restore-auto="${b.date}">
+          <span class="si">🗂️</span>
+          <span class="st"><b>${arDate(b.date)}</b><span>${num(b.habits)} عادة · ${num(b.days)} يوم سجل · ${b.size}</span></span>
+          <span class="arrow">›</span>
+        </button>`).join('')}</div>`
+      : '<p class="msub">لسه مفيش نسخ تلقائية. أول نسخة بتتعمل تلقائيًا بعد أول أسبوع من الاستخدام.</p>'}
+      <p class="hintline" style="margin:10px 0 0">النسخ دي جوه المتصفح على نفس الجهاز — بتحميك من الغلط (استيراد غلط أو مسح بالغلط)، لكن مش بتحميك لو الجهاز نفسه ضاع. عشان كده نزّل ملف من «تصدير نسخة احتياطية» كل فترة.</p>
+      <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>
+    `);
+  };
+
   /* ---------------- habit editor ---------------- */
-  UI.habitEditor = function (habit) {
-    const h = habit || {};
+  UI.habitEditor = function (habit, prefill) {
+    const h = habit || prefill || {};
     const isEdit = !!habit;
     const icons = D.ICONS.map(i => `<button type="button" data-hicon="${i}" class="${(h.icon || '⭐') === i ? 'on' : ''}">${i}</button>`).join('');
     const colors = D.COLORS.map(c => `<button type="button" class="swatch ${(h.color || D.COLORS[0]) === c ? 'on' : ''}" data-hcolor="${c}" aria-label="لون"><i style="background:${c}"></i></button>`).join('');
@@ -291,7 +391,11 @@
             reminder: $('#h-rem').value || ''
           };
           if (isEdit) { S.updateHabit(habit.id, data); UI.toast('تم حفظ التعديلات', 'good'); }
-          else { S.addHabit(data); UI.toast('اتضافت العادة ✨', 'good', '🌱'); }
+          else {
+            S.addHabit(data); UI.toast('اتضافت العادة ✨', 'good', '🌱');
+            // إضافة عادة معناها إن المستخدم بدأ — حتى لو جاي من مشاركة واردة
+            if (!S.state.profile.onboarded) { S.state.profile.onboarded = true; S.save(); App.go('#/today'); }
+          }
           UI.close(); App.render();
         });
         if (isEdit) {
@@ -964,7 +1068,7 @@
     App.go('#/today');
     App.render();
     if (S.state.profile.reminders && 'Notification' in window && Notification.permission === 'default') {
-      setTimeout(() => App.askNotify(), 700);
+      setTimeout(() => App.askNotify({ silent: true }), 700);
     }
   };
 
@@ -1128,6 +1232,19 @@
     const accept = closest('[data-accept-chal]');
     if (accept && App.pendingChallenge) { UI.acceptChallenge(App.pendingChallenge); return; }
 
+    const restoreAuto = closest('[data-restore-auto]');
+    if (restoreAuto) {
+      const date = restoreAuto.dataset.restoreAuto;
+      UI.confirm('استرجاع نسخة تلقائية', 'هيتم استبدال كل بياناتك الحالية بالنسخة اللي اتاخدت يوم ' + arDate(date) + '. وتقدر ترجع زي ما كنت بعدها.', 'استرجع', true, () => {
+        const snap = S.stateSnapshot();
+        if (S.restoreAutoBackup(date)) {
+          App.render();
+          UI.toast('رجعت نسخة ' + arDate(date), 'good', '🗂️', { label: 'تراجع', onClick: () => { S.restoreState(snap); App.render(); UI.toast('رجعت زي ما كانت', '', '↩️'); } });
+        } else UI.toast('مش قادر أرجّع النسخة دي', 'error', '⚠️');
+      });
+      return;
+    }
+
     const unarch = closest('[data-unarchive]');
     if (unarch) { S.archiveHabit(unarch.dataset.unarchive, false); UI.toast('رجعت العادة', 'good'); App.render(); return; }
 
@@ -1166,6 +1283,12 @@
       App.render();
     } else if (a === 'test-notify') {
       App.testNotify();
+    } else if (a === 'notify-request') {
+      App.askNotify();
+    } else if (a === 'notify-help') {
+      UI.notifyHelp();
+    } else if (a === 'auto-backups') {
+      UI.autoBackups();
     } else if (a === 'share-card') {
       UI.shareImage(() => window.ShareCard.draw(), 'aadati-' + S.today() + '.png', 'بطاقة مشاركة', 'صورة جاهزة للمشاركة على واتساب أو في الستوري.');
     } else if (a === 'share-week') {
