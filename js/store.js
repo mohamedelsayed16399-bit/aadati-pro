@@ -32,7 +32,7 @@
       badges: {},
       notes: {},
       bonuses: {},
-      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0, personalCompleted: 0, focusSessions: 0, focusMinutes: 0 },
+      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0, personalCompleted: 0, focusSessions: 0, focusMinutes: 0, boosts: 0 },
       times: {},
       challenges: { created: [], joined: [], board: {} },
       personal: null,
@@ -253,6 +253,7 @@
       weekendPerfect: state.counters.weekendPerfect || 0,
       shieldsUsed: state.counters.shieldsUsed || 0,
       personalCompleted: state.counters.personalCompleted || 0,
+      boosts: state.counters.boosts || 0,
       focusSessions: state.counters.focusSessions || 0,
       focusMinutes: state.counters.focusMinutes || 0,
       perfectWeeks: countPerfectWeeks(),
@@ -298,6 +299,8 @@
   }
 
   function addXp(n) {
+    // مضاعف النقاط: أي نقاط مكتسبة النهارده بتتضاعف
+    if (n > 0 && state.boostDate && state.boostDate === dkey(new Date())) n = n * 2;
     const before = levelInfo(state.xp).level;
     state.xp = Math.max(0, state.xp + n);
     const after = levelInfo(state.xp).level;
@@ -428,6 +431,22 @@
     state.counters.shieldsUsed++;
     save();
     return true;
+  }
+
+  function boostActive() {
+    return !!(state.boostDate && state.boostDate === dkey(new Date()));
+  }
+
+  function buyBoost() {
+    if (boostActive()) return 'already';
+    if (state.coins < DATA.BOOST_COST) return 'poor';
+    state.coins -= DATA.BOOST_COST;
+    state.boostDate = dkey(new Date());
+    state.counters.boosts = (state.counters.boosts || 0) + 1;
+    save();
+    checkBadges();
+    save();
+    return 'ok';
   }
 
   function buyShield() {
@@ -1014,7 +1033,7 @@
     weeklyGoalOf, weeklyProgress,
     addHabit, updateHabit, deleteHabit, archiveHabit, habitSnapshot, restoreHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
-    seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear, logFocus,
+    seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear, logFocus, buyBoost, boostActive,
     exportJSON, exportCSV, importJSON, importCSV, decodeCSVBytes, reset, stateSnapshot, restoreState
   };
 })();
