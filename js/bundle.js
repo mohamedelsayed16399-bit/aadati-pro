@@ -1279,7 +1279,23 @@ window.DATA = (function () {
   }
   const dayWord = n => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n <= 10 ? 'أيام' : 'يوم');
 
+  function habitsUnit(n) {
+    n = Number(n) || 0;
+    if (n >= 3 && n <= 10) return 'عادات';
+    return 'عادة';
+  }
+  // يصغّر الخط لحد ما النص يدخل جوه العرض المتاح
+  function fitText(ctx, text, maxW, size, weight, font) {
+    let sz = size;
+    do {
+      ctx.font = weight + ' ' + sz + 'px ' + font;
+      if (ctx.measureText(text).width <= maxW) return sz;
+      sz -= 2;
+    } while (sz > 18);
+    return sz;
+  }
   function roundRect(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -1364,8 +1380,10 @@ window.DATA = (function () {
     ctx.fillText(num(Math.round(p.pct * 100)) + '%', cx, cy - 14);
 
     ctx.fillStyle = 'rgba(255,255,255,.60)';
-    ctx.font = '600 34px ' + FONT;
-    ctx.fillText('عادات النهارده · ' + num(p.done) + ' من ' + num(p.total), cx, cy + 82);
+    const sub = 'عادات النهارده · ' + num(p.done) + ' من ' + num(p.total);
+    const innerW = 2 * Math.sqrt(Math.pow(r - lw, 2) - Math.pow(82, 2)) - 26;
+    fitText(ctx, sub, innerW, 34, '600', FONT);
+    ctx.fillText(sub, cx, cy + 82);
 
     // name + level
     const name = (st.profile.name || 'صديقي').slice(0, 22);
@@ -1500,7 +1518,7 @@ window.DATA = (function () {
     ctx.fillText(num(Math.round(wk.pct * 100)) + '%', cx, cy - 12);
     ctx.fillStyle = 'rgba(255,255,255,.60)';
     ctx.font = '600 32px ' + FONT;
-    ctx.fillText(num(wk.done) + ' من ' + num(wk.total) + ' عادة', cx, cy + 70);
+    ctx.fillText(num(wk.done) + ' من ' + num(wk.total) + ' ' + habitsUnit(wk.total), cx, cy + 70);
 
     // 7 day bars
     const barW = 76, gap = 34, maxH = 150;
@@ -1508,14 +1526,15 @@ window.DATA = (function () {
     let bx = (W - totalW) / 2;
     const baseY = 760;
     const order = [];
+    const labels = [];
     for (let i = 0; i < 7; i++) order.push(S.dkey(S.addDays(startD, i)));
     order.forEach(k => {
       const p = S.dayProgress(k);
       const future = k > S.today();
-      const hgt = future || !p.total ? 8 : Math.max(10, Math.round(maxH * (p.done / p.total)));
+      const hgt = future || !p.total ? 14 : Math.max(16, Math.round(maxH * (p.done / p.total)));
       // track
       roundRect(ctx, bx, baseY - maxH, barW, maxH, 20);
-      ctx.fillStyle = 'rgba(255,255,255,.055)';
+      ctx.fillStyle = 'rgba(255,255,255,.07)';
       ctx.fill();
       // fill
       roundRect(ctx, bx, baseY - hgt, barW, hgt, 20);
@@ -1524,11 +1543,9 @@ window.DATA = (function () {
       g2.addColorStop(1, '#12a883');
       ctx.fillStyle = future ? 'rgba(255,255,255,.08)' : g2;
       ctx.fill();
-      // day letter
+      // day letter (drawn after everything so nothing can cover it)
       const dn = S.DAY_NAMES[S.parseKey(k).getDay()];
-      ctx.fillStyle = k === S.today() ? '#7ff0d3' : 'rgba(255,255,255,.55)';
-      ctx.font = (k === S.today() ? '800 ' : '600 ') + '28px ' + FONT;
-      ctx.fillText(dn.replace('ال', ''), bx + barW / 2, baseY + 34);
+      labels.push({ t: dn.replace('ال', ''), x: bx + barW / 2, today: k === S.today() });
       bx += barW + gap;
     });
 
@@ -1597,6 +1614,14 @@ window.DATA = (function () {
       ctx.textAlign = 'center';
     }
 
+    // day letters last
+    ctx.textBaseline = 'middle';
+    labels.forEach(l => {
+      ctx.fillStyle = l.today ? '#7ff0d3' : 'rgba(255,255,255,.55)';
+      ctx.font = (l.today ? '800 ' : '600 ') + '28px ' + FONT;
+      ctx.fillText(l.t, l.x, baseY + 34);
+    });
+
     // footer
     ctx.fillStyle = 'rgba(255,255,255,.34)';
     ctx.font = '600 27px ' + FONT;
@@ -1649,7 +1674,7 @@ window.DATA = (function () {
     ctx.fillText(num(Math.round(pctAll * 100)) + '%', W / 2, 270);
     ctx.fillStyle = 'rgba(255,255,255,.60)';
     ctx.font = '600 34px ' + FONT;
-    ctx.fillText(num(done) + ' من ' + num(total) + ' عادة اتعملت', W / 2, 358);
+    ctx.fillText(num(done) + ' من ' + num(total) + ' ' + habitsUnit(total) + ' اتعملت', W / 2, 358);
 
     // 30-day heatmap, 10 columns x 3 rows (rows run right to left)
     const cols = 10, cell = 78, cg = 14;
@@ -1901,6 +1926,12 @@ window.DATA = (function () {
     if (n === 2) return 'عادتان';
     if (n >= 3 && n <= 10) return num(n) + ' عادات';
     return num(n) + ' عادة';
+  }
+  function habitsUnit(n) {
+    n = Number(n) || 0;
+    if (n === 2) return 'عادتين';
+    if (n >= 3 && n <= 10) return 'عادات';
+    return 'عادة';
   }
   function daysWord(n) {
     n = Number(n) || 0;
@@ -2371,8 +2402,10 @@ window.DATA = (function () {
         ${deltaChip('عادات مكتملة', wk.done - lw.done, '')}
         ${deltaChip('أيام كاملة', wk.perfect - lw.perfect, '')}
       </div>` : '<div class="card-sub" style="margin-top:8px">مفيش أسبوع سابق للمقارنة — من الأسبوع الجاي هتشوف مقارنة.</div>'}`;
-    const review = wk.total === 0
-      ? 'لسه مفيش تسجيل الأسبوع ده. ابدأ النهارده وارجع هنا آخر الأسبوع.'
+    const hasWeekData = wk.done > 0 && !!wk.bestDay;
+    const review = wk.total === 0 || wk.done === 0
+      ? 'لسه مفيش بيانات الأسبوع ده. أول ما تسجّل عادة هتلاقي هنا أفضل يوم ونسبتك.'
+      : wk.pct >= 0.9 ? 'أسبوع ممتاز! ثبّت على نفس الإيقاع.'
       : wk.pct >= 0.9 ? 'أسبوع ممتاز! ثبّت على نفس الإيقاع.'
       : wk.pct >= 0.7 ? 'أسبوع كويس. لو كمّلت يومين كمان، تبقى من أفضل أسابيعك.'
       : wk.pct >= 0.4 ? 'في تقدّم، بس الأسبوع ده كان متذبذب. اختار عادة واحدة والتزم بيها كل يوم.'
@@ -2385,13 +2418,13 @@ window.DATA = (function () {
           <div style="display:flex;align-items:center;gap:14px">
             <div class="ring-wrap" style="width:64px;height:64px">${ring(wk.pct, 64, 6)}<div class="ring-txt"><b style="font-size:15px">${num(pct(wk.pct))}%</b></div></div>
             <div style="flex:1;min-width:0">
-              <div style="font-size:13.5px;font-weight:800">${num(wk.done)} من ${habitsWord(wk.total)}</div>
+              <div style="font-size:13.5px;font-weight:800">${num(wk.done)} من ${num(wk.total)} ${habitsUnit(wk.total)}</div>
               <div class="card-sub">${deltaTxt}</div>
             </div>
             <div style="text-align:center"><b style="font-size:16px">${num(wk.perfect)}</b><div class="card-sub">${wk.perfect === 1 ? 'يوم كامل' : 'أيام كاملة'}</div></div>
           </div>
           ${compareRows}
-          <div class="card-sub" style="margin-top:10px;line-height:1.6">أفضل يوم: <b>${esc(bestDayName)}</b> · ${esc(review)}</div>
+          <div class="card-sub" style="margin-top:10px;line-height:1.6">${hasWeekData ? `أفضل يوم: <b>${esc(bestDayName)}</b> · ` : ''}${esc(review)}</div>
           <div class="btn-row" style="margin-top:12px">
             <button class="btn sm" data-act="week-review">📊 مراجعة الأسبوع اللي فات</button>
             <button class="btn sm" data-act="share-week">📸 صورة آخر ${num(7)} أيام</button>
