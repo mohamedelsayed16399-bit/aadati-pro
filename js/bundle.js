@@ -36,7 +36,10 @@ window.DATA = (function () {
     { name: 'صلاة الوتر', icon: '🌙', color: '#7986cb', difficulty: 2 },
     { name: 'مراجعة 5 آيات', icon: '📖', color: '#4db6ac', difficulty: 2 },
     { name: 'تمرين تنفّس 5 دقايق', icon: '🧘', color: '#4fc3f7', difficulty: 1 },
-    { name: 'تنظيم المكتب قبل النوم', icon: '🧹', color: '#90a4ae', difficulty: 1 }
+    { name: 'تنظيم المكتب قبل النوم', icon: '🧹', color: '#90a4ae', difficulty: 1 },
+    { name: 'قراءة صفحة واحدة', icon: '📄', color: '#63a9ff', difficulty: 1 },
+    { name: 'شكر ٣ نعم', icon: '🤲', color: '#f5c451', difficulty: 1 },
+    { name: '٢٥ دقيقة تركيز', icon: '⏱️', color: '#26a69a', difficulty: 2 }
   ];
 
   const ICONS = ['🌅','📖','💧','🏃','📿','🌙','🧠','🤲','🍬','👟','💰','🎯','☎️','🧹','📵','✍️','🕌','💻','🥗','😴','🧘','🚭','📚','🎨','🎸','🧴','🦷','☀️','🌱','⭐','🔥','⏰'];
@@ -80,6 +83,10 @@ window.DATA = (function () {
     'اللي بيبان عادي عند الناس، هو اللي اتبنى بألف يوم مش باين.',
     'ابدأ باللي تقدر تعمله النهارده، مش باللي نفسك تعمله بكرة.',
     'مفيش يوم ضايع طالما رجعت تاني.',
+    'التركيز مش إنك تعمل حاجات أكتر، إنك تعمل حاجة واحدة صح.',
+    '٢٥ دقيقة مركّزة أحسن من ٣ ساعات بتقلّب في الموبايل.',
+    'لو مش قادر تبدأ، ابدأ بأصغر نسخة من العادة.',
+    'إنت مش محتاج يوم مثالي، محتاج يوم تحرّك فيه.',
     'التقدّم الصامت لا يظهر في الصور، لكنه يظهر في النتائج.',
     'ابدأ بأقل مما تظن أنك تستطيع، وواصل أكثر مما تتوقع.',
     'من يعرف لماذا يفعل الشيء، يتحمّل كيف يفعله.',
@@ -3138,6 +3145,56 @@ window.DATA = (function () {
   };
 
   /* ---------------- quick menu ---------------- */
+  UI.focusTimer = function (id) {
+    const h = S.habitById(id); if (!h) return;
+    const mmss = sec => num(Math.floor(sec / 60)) + ':' + num(String(sec % 60).padStart(2, '0'));
+    UI.modal(`<h3>⏱️ جلسة تركيز</h3>
+      <p class="msub">${h.icon} ${esc(h.name)} — اختار المدة وسيب الشاشة مفتوحة. في الآخر هيوصلك صوت وتنبيه.</p>
+      <div class="btn-row">
+        <button class="btn" data-min="15" style="flex:1">١٥ دقيقة</button>
+        <button class="btn primary" data-min="25" style="flex:1">٢٥ دقيقة</button>
+        <button class="btn" data-min="45" style="flex:1">٤٥ دقيقة</button>
+      </div>
+      <div class="modal-actions"><button class="btn block" data-close="1">إلغاء</button></div>`, {
+      onOpen() {
+        document.querySelectorAll('[data-min]').forEach(b => b.addEventListener('click', () => {
+          const mins = +b.dataset.min;
+          let left = mins * 60;
+          UI.modal(`<h3>⏱️ ${esc(h.name)}</h3>
+            <p class="msub">جلسة ${num(mins)} دقيقة. ركّز في حاجة واحدة بس.</p>
+            <div id="ft-clock" style="font-size:44px;font-weight:900;text-align:center;letter-spacing:-1px;margin:10px 0 4px">${mmss(left)}</div>
+            <div class="hintline" style="text-align:center">سيب الشاشة مفتوحة — لو قفلت التطبيق الجلسة بتتوقف.</div>
+            <div class="modal-actions">
+              <button class="btn" id="ft-stop" style="flex:1">إيقاف</button>
+              <button class="btn primary" id="ft-done" style="flex:1">خلصت</button>
+            </div>`, {
+            onOpen() {
+              const clock = document.getElementById('ft-clock');
+              let timer = null;
+              const finish = (ok) => {
+                if (timer) clearInterval(timer);
+                UI.close();
+                if (!ok) { UI.toast('اتوقفت الجلسة', '', '⏸️'); return; }
+                UI.sound('badge'); UI.haptic([20, 70, 20]);
+                const stt = S.statusOn(S.today(), h);
+                UI.toast(`خلصت جلسة ${num(mins)} دقيقة في ${h.name} 💪`, 'gold', '⏱️',
+                  stt === 'done' ? undefined : { label: 'علّم العادة', onClick: () => { S.toggle(S.today(), h.id); App.render(); UI.sound('done'); } });
+              };
+              timer = setInterval(() => {
+                if (!document.body.contains(clock)) { clearInterval(timer); return; }
+                left--;
+                clock.textContent = mmss(Math.max(0, left));
+                if (left <= 0) finish(true);
+              }, 1000);
+              document.getElementById('ft-stop').addEventListener('click', () => finish(false));
+              document.getElementById('ft-done').addEventListener('click', () => finish(true));
+            }
+          });
+        }));
+      }
+    });
+  };
+
   UI.quickMenu = function (id, dateStr) {
     const h = S.habitById(id); if (!h) return;
     const stt = S.statusOn(dateStr, h);
@@ -3146,6 +3203,7 @@ window.DATA = (function () {
       <p class="msub">${esc((!h.days || h.days === 'all') ? 'كل يوم' : h.days.map(d => S.DAY_NAMES[d]).join('، '))} · ${(D.DIFFICULTY[h.difficulty] || D.DIFFICULTY[1]).label}</p>
       <div class="sec-list">
         <button class="sec-item" data-qdetail="1"><span class="si">📊</span><span class="st"><b>تفاصيل العادة</b><span>سلاسلك، نسبتك، وأقوى أيامك</span></span><span class="arrow">›</span></button>
+        <button class="sec-item" data-qfocus="1"><span class="si">⏱️</span><span class="st"><b>جلسة تركيز</b><span>مؤقّت ١٥ / ٢٥ / ٤٥ دقيقة على العادة دي</span></span><span class="arrow">›</span></button>
         <button class="sec-item" data-qedit="1"><span class="si">✏️</span><span class="st"><b>تعديل العادة</b><span>الاسم، الأيام، التذكير، الصعوبة</span></span><span class="arrow">›</span></button>
         <button class="sec-item" data-qskip="1"><span class="si">⏭️</span><span class="st"><b>${stt === 'skipped' ? 'إلغاء التخطي' : 'تخطي اليوم بعذر'}</b><span>السلسلة مش هتتكسر، بس مفيش نقاط</span></span><span class="arrow">›</span></button>
         <button class="sec-item" data-qshield="1"><span class="si">🛡️</span><span class="st"><b>حماية اليوم بدرع</b><span>عندك ${num(S.state.shields)} درع · كل درع بيحمي يوم فايت</span></span><span class="arrow">›</span></button>
@@ -3156,6 +3214,8 @@ window.DATA = (function () {
       onOpen() {
         const qd = $('[data-qdetail]');
         if (qd) qd.addEventListener('click', () => { UI.close(); UI.habitDetail(id); });
+        const qf = $('[data-qfocus]');
+        if (qf) qf.addEventListener('click', () => { UI.close(); setTimeout(() => UI.focusTimer(id), 120); });
         $('[data-qedit]').addEventListener('click', () => { UI.close(); UI.habitEditor(h); });
         $('[data-qskip]').addEventListener('click', () => {
           const before = S.daySnapshot(dateStr);
@@ -4086,6 +4146,15 @@ window.DATA = (function () {
       view.classList.remove('view');
       void view.offsetWidth;
       view.classList.add('view');
+      // شارة على أيقونة التطبيق: عدد العادات اللي لسه فاضلة النهارده
+      try {
+        if (navigator.setAppBadge) {
+          const pr = S.dayProgress(S.today());
+          const left = Math.max(0, pr.total - pr.done);
+          if (pr.total > 0 && left > 0) navigator.setAppBadge(left);
+          else navigator.clearAppBadge();
+        }
+      } catch (e) {}
       this.lastDay = S.today();
       // keep the current day selected when re-rendering today's view
       if (this.route === 'today' && this.opts.date && this.opts.date > S.today()) this.opts.date = S.today();
