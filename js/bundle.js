@@ -1265,7 +1265,7 @@ window.DATA = (function () {
     const s = String(v);
     return S.state.profile.digits === 'arabic' ? s.replace(/[0-9]/g, d => AR[+d]) : s;
   };
-  const FONT = '"Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+  const FONT = '"SF Arabic","Noto Sans Arabic","Noto Kufi Arabic","Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif';
   // رابط التطبيق في آخر البطاقة — اللي يشوف الصورة يقدر يفتح التطبيق
   const APP_URL = 'mohamedelsayed16399-bit.github.io/aadati-pro';
   function drawUrl(ctx, W, y) {
@@ -1348,7 +1348,7 @@ window.DATA = (function () {
     // header
     ctx.fillStyle = 'rgba(255,255,255,.62)';
     ctx.font = '600 34px ' + FONT;
-    ctx.fillText('تطبيق عاداتي', W / 2, 96);
+    ctx.fillText('تطبيق عاداتي · النهارده', W / 2, 96);
 
     ctx.fillStyle = '#f5c451';
     ctx.font = '700 30px ' + FONT;
@@ -1488,14 +1488,14 @@ window.DATA = (function () {
     // header
     ctx.fillStyle = 'rgba(255,255,255,.62)';
     ctx.font = '600 34px ' + FONT;
-    ctx.fillText('تطبيق عاداتي · آخر ' + num(7) + ' أيام', W / 2, 92);
+    ctx.fillText('تطبيق عاداتي · ملخص الأسبوع', W / 2, 92);
 
     ctx.fillStyle = '#f5c451';
     ctx.font = '700 30px ' + FONT;
     ctx.fillText(num(startD.getDate()) + ' ' + S.MONTHS[startD.getMonth()] + ' — ' + num(endD.getDate()) + ' ' + S.MONTHS[endD.getMonth()], W / 2, 142);
 
     // ring
-    const cx = W / 2, cy = 372, r = 168, lw = 24;
+    const cx = W / 2, cy = 392, r = 160, lw = 24;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.strokeStyle = 'rgba(255,255,255,.10)';
@@ -1513,6 +1513,10 @@ window.DATA = (function () {
     ctx.lineCap = 'round';
     ctx.stroke();
 
+    // النسبة دي نسبة آخر 7 أيام — مكتوبة صريح جوه الحلقة
+    ctx.fillStyle = 'rgba(127,240,211,.85)';
+    ctx.font = '700 27px ' + FONT;
+    ctx.fillText('آخر ' + num(7) + ' أيام', cx, cy - 108);
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 100px ' + FONT;
     ctx.fillText(num(Math.round(wk.pct * 100)) + '%', cx, cy - 12);
@@ -1523,12 +1527,13 @@ window.DATA = (function () {
     // 7 day bars
     const barW = 76, gap = 34, maxH = 150;
     const totalW = barW * 7 + gap * 6;
-    let bx = (W - totalW) / 2;
+    const bx0 = (W - totalW) / 2;
     const baseY = 760;
     const order = [];
     const labels = [];
     for (let i = 0; i < 7; i++) order.push(S.dkey(S.addDays(startD, i)));
-    order.forEach(k => {
+    order.forEach((k, idx) => {
+      const bx = bx0 + (6 - idx) * (barW + gap); // RTL: الأقدم يمين، النهارده شمال
       const p = S.dayProgress(k);
       const future = k > S.today();
       const hgt = future || !p.total ? 14 : Math.max(16, Math.round(maxH * (p.done / p.total)));
@@ -1546,13 +1551,12 @@ window.DATA = (function () {
       // day letter (drawn after everything so nothing can cover it)
       const dn = S.DAY_NAMES[S.parseKey(k).getDay()];
       labels.push({ t: dn.replace('ال', ''), x: bx + barW / 2, today: k === S.today() });
-      bx += barW + gap;
     });
 
     // stat boxes
     const boxes = [
-      { v: num(wk.perfect), l: wk.perfect === 1 ? 'يوم كامل' : 'أيام كاملة' },
-      { v: wk.bestDay ? S.DAY_NAMES[S.parseKey(wk.bestDay).getDay()].replace('ال', '') : '—', l: 'أفضل يوم' },
+      { v: wk.total ? num(wk.perfect) : '—', l: wk.perfect === 1 ? 'يوم كامل' : 'أيام كاملة' },
+      { v: bestPct >= 0 ? num(Math.round(bestPct * 100)) + '%' : '—', l: 'أعلى نسبة' },
       { v: num(s.bestStreak), l: 'أطول سلسلة' }
     ];
     const bw = 300, bh = 140, bgap = 24;
@@ -1588,9 +1592,9 @@ window.DATA = (function () {
       if (t) rows.push({ h, d, t, pct: d / t });
     });
     rows.sort((a, b) => b.pct - a.pct || b.d - a.d);
-    const top = rows.slice(0, 4);
+    const top = rows.slice(0, 3);
     if (top.length) {
-      let ry = 1042;
+      let ry = 1030;
       ctx.textAlign = 'right';
       top.forEach(r => {
         ctx.fillStyle = 'rgba(255,255,255,.82)';
@@ -1614,6 +1618,12 @@ window.DATA = (function () {
       ctx.textAlign = 'center';
     }
 
+    if (!top.length) {
+      ctx.fillStyle = 'rgba(255,255,255,.45)';
+      ctx.font = '600 30px ' + FONT;
+      ctx.fillText('لسه مفيش عادات متسجلة — ابدأ عادة واحدة وارجع تشارك', W / 2, 1105);
+    }
+
     // day letters last
     ctx.textBaseline = 'middle';
     labels.forEach(l => {
@@ -1621,6 +1631,14 @@ window.DATA = (function () {
       ctx.font = (l.today ? '800 ' : '600 ') + '28px ' + FONT;
       ctx.fillText(l.t, l.x, baseY + 34);
     });
+
+    // name + level — نفس اللي في بطاقة اليوم
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 36px ' + FONT;
+    ctx.fillText((st.profile.name || 'صديقي').slice(0, 22), W / 2, 1214);
+    ctx.fillStyle = '#7ff0d3';
+    ctx.font = '700 28px ' + FONT;
+    ctx.fillText('المستوى ' + num(S.levelInfo(st.xp).level) + ' · ' + S.levelInfo(st.xp).title, W / 2, 1256);
 
     // footer
     ctx.fillStyle = 'rgba(255,255,255,.34)';
@@ -1662,19 +1680,22 @@ window.DATA = (function () {
 
     ctx.fillStyle = 'rgba(255,255,255,.62)';
     ctx.font = '600 34px ' + FONT;
-    ctx.fillText('تطبيق عاداتي · آخر ' + num(30) + ' يوم', W / 2, 92);
+    ctx.fillText('تطبيق عاداتي · ملخص الشهر', W / 2, 92);
     const sd = S.parseKey(keys[0]), ed = S.parseKey(endK);
     ctx.fillStyle = '#f5c451';
     ctx.font = '700 30px ' + FONT;
     ctx.fillText(num(sd.getDate()) + ' ' + S.MONTHS[sd.getMonth()] + ' — ' + num(ed.getDate()) + ' ' + S.MONTHS[ed.getMonth()], W / 2, 142);
 
-    // big percent
+    // big percent + لافتة النطاق
+    ctx.fillStyle = 'rgba(127,240,211,.85)';
+    ctx.font = '700 28px ' + FONT;
+    ctx.fillText('آخر ' + num(30) + ' يوم', W / 2, 190);
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 130px ' + FONT;
-    ctx.fillText(num(Math.round(pctAll * 100)) + '%', W / 2, 270);
+    ctx.fillText(num(Math.round(pctAll * 100)) + '%', W / 2, 292);
     ctx.fillStyle = 'rgba(255,255,255,.60)';
     ctx.font = '600 34px ' + FONT;
-    ctx.fillText(num(done) + ' من ' + num(total) + ' ' + habitsUnit(total) + ' اتعملت', W / 2, 358);
+    ctx.fillText(num(done) + ' من ' + num(total) + ' ' + habitsUnit(total) + ' اتعملت', W / 2, 380);
 
     // 30-day heatmap, 10 columns x 3 rows (rows run right to left)
     const cols = 10, cell = 78, cg = 14;
@@ -1695,8 +1716,8 @@ window.DATA = (function () {
     });
 
     const boxes = [
-      { v: num(perfect), l: perfect === 1 ? 'يوم كامل' : 'أيام كاملة' },
-      { v: num(active), l: 'يوم نشط' },
+      { v: total ? num(perfect) : '—', l: perfect === 1 ? 'يوم كامل' : 'أيام كاملة' },
+      { v: total ? num(active) : '—', l: 'يوم نشط' },
       { v: num(s.bestStreak), l: 'أطول سلسلة' }
     ];
     const bw = 300, bh = 140, bgap = 24, byy = 790;
@@ -1726,7 +1747,7 @@ window.DATA = (function () {
     rows.sort((a, b) => b.pct - a.pct || b.d - a.d);
     let ry = 1010;
     ctx.textAlign = 'right';
-    rows.slice(0, 4).forEach(r => {
+    rows.slice(0, 3).forEach(r => {
       ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.font = '700 28px ' + FONT;
       const label = r.h.name.length > 22 ? r.h.name.slice(0, 21) + '…' : r.h.name;
       ctx.fillText(r.h.icon + ' ' + label, W - 96, ry);
@@ -1741,9 +1762,22 @@ window.DATA = (function () {
       ry += 62;
     });
     ctx.textAlign = 'center';
+    if (!rows.length) {
+      ctx.fillStyle = 'rgba(255,255,255,.45)';
+      ctx.font = '600 30px ' + FONT;
+      ctx.fillText('لسه مفيش عادات متسجلة — ابدأ عادة واحدة وارجع تشارك', W / 2, 1090);
+    }
+    // name + level
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 36px ' + FONT;
+    ctx.fillText((st.profile.name || 'صديقي').slice(0, 22), W / 2, 1200);
+    ctx.fillStyle = '#7ff0d3';
+    ctx.font = '700 28px ' + FONT;
+    ctx.fillText('المستوى ' + num(S.levelInfo(st.xp).level) + ' · ' + S.levelInfo(st.xp).title, W / 2, 1242);
+
     ctx.fillStyle = 'rgba(255,255,255,.34)'; ctx.font = '600 27px ' + FONT;
-    ctx.fillText('عاداتي — عاداتك على جهازك، بدون حساب', W / 2, 1300);
-    drawUrl(ctx, W, 1334);
+    ctx.fillText('عاداتي — عاداتك على جهازك، بدون حساب', W / 2, 1296);
+    drawUrl(ctx, W, 1330);
     return c;
   }
 
