@@ -129,6 +129,8 @@ window.DATA = (function () {
     { id: 'weekend', name: 'ويك إند منتج', desc: 'يوم مثالي في الجمعة أو السبت', icon: '🎉', tier: 'silver', metric: 'weekendPerfect', goal: 1 },
     { id: 'shield', name: 'الدرع', desc: 'استخدمت درع حماية لسلسلتك', icon: '🛡️', tier: 'bronze', metric: 'shieldsUsed', goal: 1 },
     { id: 'rich', name: 'مدّخر العملات', desc: 'جمعت 300 عملة', icon: '🪙', tier: 'silver', metric: 'coinsEarned', goal: 300 },
+    { id: 'b1', name: 'أول مضاعف', desc: 'شغّلت مضاعف النقاط أول مرة', icon: '⚡', tier: 'bronze', metric: 'boosts', goal: 1 },
+    { id: 'b5', name: 'خمس مضاعفات', desc: 'شغّلت مضاعف النقاط 5 مرات', icon: '🌩️', tier: 'silver', metric: 'boosts', goal: 5 },
     { id: 'f1', name: 'أول جلسة تركيز', desc: 'خلصت أول جلسة تركيز', icon: '⏱️', tier: 'bronze', metric: 'focusSessions', goal: 1 },
     { id: 'f10', name: 'عشر جلسات تركيز', desc: '10 جلسات تركيز كاملة', icon: '🎧', tier: 'silver', metric: 'focusSessions', goal: 10 },
     { id: 'fm600', name: 'عشر ساعات تركيز', desc: '600 دقيقة تركيز', icon: '🧠', tier: 'gold', metric: 'focusMinutes', goal: 600 },
@@ -152,10 +154,11 @@ window.DATA = (function () {
   ];
 
   const SHIELD_COST = 80;
+  const BOOST_COST = 150;
   const PERFECT_BONUS = { xp: 25, coins: 12 };
   const PERSONAL_BONUS = { xp: 60, coins: 25 };
 
-  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SEASONS, SHIELD_COST, PERFECT_BONUS, PERSONAL_BONUS };
+  return { TEMPLATES, ICONS, COLORS, LEVELS, DIFFICULTY, QUOTES, BADGES, SEASONS, SHIELD_COST, BOOST_COST, PERFECT_BONUS, PERSONAL_BONUS };
 })();
 /* ============================================================
    عاداتي — التخزين والمنطق (بدون أي خادم)
@@ -191,7 +194,7 @@ window.DATA = (function () {
       badges: {},
       notes: {},
       bonuses: {},
-      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0, personalCompleted: 0, focusSessions: 0, focusMinutes: 0 },
+      counters: { early: 0, night: 0, comebacks: 0, weekendPerfect: 0, shieldsUsed: 0, personalCompleted: 0, focusSessions: 0, focusMinutes: 0, boosts: 0 },
       times: {},
       challenges: { created: [], joined: [], board: {} },
       personal: null,
@@ -412,6 +415,7 @@ window.DATA = (function () {
       weekendPerfect: state.counters.weekendPerfect || 0,
       shieldsUsed: state.counters.shieldsUsed || 0,
       personalCompleted: state.counters.personalCompleted || 0,
+      boosts: state.counters.boosts || 0,
       focusSessions: state.counters.focusSessions || 0,
       focusMinutes: state.counters.focusMinutes || 0,
       perfectWeeks: countPerfectWeeks(),
@@ -457,6 +461,8 @@ window.DATA = (function () {
   }
 
   function addXp(n) {
+    // مضاعف النقاط: أي نقاط مكتسبة النهارده بتتضاعف
+    if (n > 0 && state.boostDate && state.boostDate === dkey(new Date())) n = n * 2;
     const before = levelInfo(state.xp).level;
     state.xp = Math.max(0, state.xp + n);
     const after = levelInfo(state.xp).level;
@@ -587,6 +593,22 @@ window.DATA = (function () {
     state.counters.shieldsUsed++;
     save();
     return true;
+  }
+
+  function boostActive() {
+    return !!(state.boostDate && state.boostDate === dkey(new Date()));
+  }
+
+  function buyBoost() {
+    if (boostActive()) return 'already';
+    if (state.coins < DATA.BOOST_COST) return 'poor';
+    state.coins -= DATA.BOOST_COST;
+    state.boostDate = dkey(new Date());
+    state.counters.boosts = (state.counters.boosts || 0) + 1;
+    save();
+    checkBadges();
+    save();
+    return 'ok';
   }
 
   function buyShield() {
@@ -1173,7 +1195,7 @@ window.DATA = (function () {
     weeklyGoalOf, weeklyProgress,
     addHabit, updateHabit, deleteHabit, archiveHabit, habitSnapshot, restoreHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
-    seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear, logFocus,
+    seasonInfo, personalActive, personalProgress, personalStart, personalSync, personalCancel, personalClear, logFocus, buyBoost, boostActive,
     exportJSON, exportCSV, importJSON, importCSV, decodeCSVBytes, reset, stateSnapshot, restoreState
   };
 })();
@@ -2103,7 +2125,7 @@ window.DATA = (function () {
         <div class="hero-top">
           <div class="ring-wrap">${ring(p.pct, 104, 9)}<div class="ring-txt"><b>${num(pct(p.pct))}%</b><span>${num(p.done)} من ${num(p.total)}</span></div></div>
           <div class="hero-copy">
-            <div class="kicker">${isToday ? 'النهارده' : 'مراجعة يوم سابق'}</div>
+            <div class="kicker">${isToday ? 'النهارده' : 'مراجعة يوم سابق'}${S.boostActive && S.boostActive() ? ' · ⚡ نقاط مضاعفة ×2' : ''}</div>
             <div class="title">${headline}</div>
             <div class="desc">${sub}</div>
           </div>
@@ -2411,7 +2433,8 @@ window.DATA = (function () {
             </div>
           </div>
           <div class="btn-row" style="margin-top:14px">
-            <button class="btn sm gold" data-act="buy-shield">🛡️ اشتري درع بـ ${num(D.SHIELD_COST)} 🪙</button>
+            <button class="btn sm gold" data-act="buy-shield">🛡️ درع بـ ${num(D.SHIELD_COST)} 🪙</button>
+            <button class="btn sm" data-act="buy-boost">⚡ مضاعف نقاط بـ ${num(D.BOOST_COST)} 🪙</button>
             <button class="btn sm" data-nav="#/badges">🏅 كل الأوسمة</button>
           </div>
         </div>
@@ -3197,7 +3220,7 @@ window.DATA = (function () {
                 const lf = S.logFocus(mins);
                 const bdNames = (lf && lf.badges ? lf.badges.map(b => b.name) : []);
                 const stt = S.statusOn(S.today(), h);
-                const msg = `خلصت جلسة ${num(mins)} دقيقة في ${h.name}` + (bdNames.length ? ` · وسم جديد: ${bdNames.join(' · ')}` : '');
+                const msg = `جلسة ${num(mins)} دقيقة ✓ ${h.name}` + (bdNames.length ? ` · وسم: ${bdNames.join(' · ')}` : '');
                 UI.toast(msg, 'gold', '⏱️',
                   stt === 'done' ? undefined : { label: 'علّم العادة', onClick: () => { S.toggle(S.today(), h.id); App.render(); UI.sound('done'); } });
               };
@@ -3954,7 +3977,13 @@ window.DATA = (function () {
     if (!act) return;
     const a = act.dataset.act;
     if (a === 'add-habit') UI.habitEditor(null);
-    else if (a === 'buy-shield') {
+    else if (a === 'buy-boost') {
+      const r = S.buyBoost();
+      if (r === 'ok') { UI.toast('مضاعف النقاط شغال النهارده ⚡ كل نقطة بتتحسب ×2', 'gold', '⚡'); UI.sound('badge'); UI.confetti(); }
+      else if (r === 'already') UI.toast('المضاعف شغال النهارده بالفعل', '', '⚡');
+      else UI.toast(`محتاج ${num(D.BOOST_COST)} عملة. عندك ${num(S.state.coins)}.`, 'error', '🪙');
+      App.render();
+    } else if (a === 'buy-shield') {
       if (S.buyShield()) { UI.toast('اتشترى درع حماية 🛡️', 'good'); UI.sound('badge'); }
       else UI.toast(`محتاج ${num(D.SHIELD_COST)} عملة. عندك ${num(S.state.coins)}.`, 'error', '🪙');
       App.render();
