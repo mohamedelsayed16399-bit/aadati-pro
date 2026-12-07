@@ -575,6 +575,8 @@
           <div class="metric"><span class="ico">🔥</span><b>${num(s.bestStreak)}</b><span>أطول سلسلة</span></div>
           <div class="metric"><span class="ico">☀️</span><b>${num(s.perfectDays)}</b><span>يوم مثالي</span></div>
           <div class="metric"><span class="ico">📅</span><b>${num(s.activeDays)}</b><span>يوم فيه إنجاز</span></div>
+          <div class="metric"><span class="ico">🏅</span><b>${num(Object.keys(st.badges).length)}</b><span>وسم مفتوح</span></div>
+          <div class="metric"><span class="ico">🏆</span><b>${num(s.perfectWeeks)}</b><span>أسبوع مثالي</span></div>
           <div class="metric"><span class="ico">⏱️</span><b>${num(s.focusMinutes)}</b><span>دقيقة تركيز</span></div>
           <div class="metric"><span class="ico">🎧</span><b>${num(s.focusSessions)}</b><span>جلسة تركيز</span></div>
         </div>
