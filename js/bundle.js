@@ -3399,6 +3399,9 @@ window.DATA = (function () {
         <button class="btn primary" id="si-share" style="flex:1">📤 مشاركة</button>
         <button class="btn" id="si-dl" style="flex:1">⬇️ تحميل</button>
       </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn ghost" id="si-link" style="flex:1">🔗 نسخ لينك التطبيق</button>
+      </div>
       <div class="modal-actions"><button class="btn block" data-close="1">إغلاق</button></div>`, {
       onOpen() {
         const dl = document.getElementById('si-dl');
@@ -3410,14 +3413,21 @@ window.DATA = (function () {
           UI.toast('اتحمّلت الصورة', 'good', '🖼️');
         };
         dl.addEventListener('click', doDownload);
+        const appLink = window.Chal && window.Chal.base ? window.Chal.base() : location.origin + location.pathname;
+        const copyLink = () => {
+          if (navigator.clipboard) navigator.clipboard.writeText(appLink).then(() => UI.toast('اتنسخ لينك التطبيق ✅', 'good', '🔗')).catch(() => UI.toast('مش قادر أنسخ، اللينك: ' + appLink, 'error'));
+          else UI.toast('اللينك: ' + appLink, 'good', '🔗');
+        };
+        document.getElementById('si-link').addEventListener('click', copyLink);
         document.getElementById('si-share').addEventListener('click', async () => {
           try {
             const blob = await window.ShareCard.toBlob(canvas);
             const file = new File([blob], filename, { type: 'image/png' });
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
-              await navigator.share({ files: [file], text: 'تقدّمي في تطبيق عاداتي' });
-            } else doDownload();
-          } catch (e) { doDownload(); }
+              /* اللينك جوّه نص المشاركة — الصورة لوحدها مش بتوصّل حد للتطبيق */
+              await navigator.share({ files: [file], text: 'تقدّمي في تطبيق عاداتي\n' + appLink });
+            } else { doDownload(); copyLink(); }
+          } catch (e) { doDownload(); copyLink(); }
         });
       }
     });
