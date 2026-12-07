@@ -1681,22 +1681,19 @@ window.DATA = (function () {
 
     ctx.fillStyle = 'rgba(255,255,255,.62)';
     ctx.font = '600 34px ' + FONT;
-    ctx.fillText('تطبيق عاداتي · ملخص الشهر', W / 2, 92);
+    ctx.fillText('تطبيق عاداتي · آخر ' + num(30) + ' يوم', W / 2, 92);
     const sd = S.parseKey(keys[0]), ed = S.parseKey(endK);
     ctx.fillStyle = '#f5c451';
     ctx.font = '700 30px ' + FONT;
     ctx.fillText(num(sd.getDate()) + ' ' + S.MONTHS[sd.getMonth()] + ' — ' + num(ed.getDate()) + ' ' + S.MONTHS[ed.getMonth()], W / 2, 142);
 
-    // big percent + لافتة النطاق
-    ctx.fillStyle = 'rgba(127,240,211,.85)';
-    ctx.font = '700 28px ' + FONT;
-    ctx.fillText('آخر ' + num(30) + ' يوم', W / 2, 190);
+    // النسبة الكبيرة — العنوان فوق بيقول النطاق
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 130px ' + FONT;
-    ctx.fillText(num(Math.round(pctAll * 100)) + '%', W / 2, 292);
+    ctx.fillText(num(Math.round(pctAll * 100)) + '%', W / 2, 268);
     ctx.fillStyle = 'rgba(255,255,255,.60)';
     ctx.font = '600 34px ' + FONT;
-    ctx.fillText(num(done) + ' من ' + num(total) + ' ' + habitsUnit(total) + ' اتعملت', W / 2, 380);
+    ctx.fillText(num(done) + ' من ' + num(total) + ' ' + habitsUnit(total) + ' اتعملت', W / 2, 356);
 
     // 30-day heatmap, 10 columns x 3 rows (rows run right to left)
     const cols = 10, cell = 78, cg = 14;
