@@ -106,6 +106,7 @@
         <div class="modal-grab"></div>${html}
       </div>`;
     root.hidden = false;
+    document.body.classList.add('modal-open');
     document.body.style.overflow = 'hidden';
     if (opts && opts.onOpen) setTimeout(() => opts.onOpen(root), 30);
     const focusable = root.querySelector('input,button,select,textarea');
@@ -114,6 +115,7 @@
   UI.close = function () {
     const root = $('#modal-root');
     root.hidden = true; root.innerHTML = '';
+    document.body.classList.remove('modal-open');
     document.body.style.overflow = '';
   };
   UI.firstDoneMoment = function () {
@@ -993,7 +995,12 @@
       }
       if (res.leveled) { UI.toast(`وصلت للمستوى ${num(res.level)} — ${res.level.title}`, 'gold', '⭐'); UI.confetti(true); }
       if (res.badges && res.badges.length) {
-        res.badges.forEach((b, i) => setTimeout(() => { UI.toast(`وسم جديد: ${b.name}`, 'gold', b.icon); UI.sound('badge'); }, 220 * (i + 1)));
+        const names = res.badges.map(b => b.name);
+        const one = names.length === 1;
+        setTimeout(() => {
+          UI.toast(one ? `وسم جديد: ${names[0]}` : `أوسمة جديدة: ${names.join(' · ')}`, 'gold', res.badges[0].icon);
+          UI.sound('badge');
+        }, 220);
       }
       if (res.personal && res.personal.completed) {
         UI.confetti(true); UI.sound('badge');
