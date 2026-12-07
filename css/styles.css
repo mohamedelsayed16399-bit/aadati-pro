@@ -422,7 +422,7 @@ textarea.input{min-height:76px;resize:vertical}
 .modal-actions .btn{flex:1}
 
 /* ---------- toasts ---------- */
-.toasts{position:fixed;inset-inline:0;bottom:calc(var(--tab-h) + var(--safe-b) + 22px);z-index:200;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;padding:0 16px}
+.toasts{position:fixed;inset-inline:0;top:calc(var(--safe-t) + 8px);z-index:200;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px}
 .toast{
   display:flex;align-items:center;gap:10px;max-width:360px;width:100%;
   background:var(--card-3);border:1px solid var(--line-strong);border-radius:14px;
@@ -437,8 +437,8 @@ textarea.input{min-height:76px;resize:vertical}
 .toast.out{animation:toastOut .25s var(--ease) forwards}
 .toast.good{border-color:rgba(31,208,166,.4);background:linear-gradient(120deg,rgba(31,208,166,.22),transparent 75%),var(--card-3)}
 .toast.gold{border-color:rgba(245,196,81,.4);background:linear-gradient(120deg,rgba(245,196,81,.2),transparent 75%),var(--card-3)}
-@keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
-@keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes toastIn{from{opacity:0;transform:translateY(-16px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(-10px) scale(.99)}}
 
 /* ---------- fx ---------- */
 .fx{position:fixed;inset:0;pointer-events:none;z-index:150;width:100%;height:100%}
