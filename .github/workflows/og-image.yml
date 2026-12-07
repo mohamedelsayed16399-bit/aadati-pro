@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: decode base64 to png
         run: |
+          if grep -q '^PLACEHOLDER' icons/og-1200x630.b64; then echo "placeholder only - skipping"; exit 0; fi
           base64 -d icons/og-1200x630.b64 > icons/og-1200x630.png
           file icons/og-1200x630.png
           ls -l icons/og-1200x630.png
