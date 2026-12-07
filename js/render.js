@@ -23,6 +23,12 @@
     if (n >= 3 && n <= 10) return num(n) + ' عادات';
     return num(n) + ' عادة';
   }
+  function habitsUnit(n) {
+    n = Number(n) || 0;
+    if (n === 2) return 'عادتين';
+    if (n >= 3 && n <= 10) return 'عادات';
+    return 'عادة';
+  }
   function daysWord(n) {
     n = Number(n) || 0;
     if (n === 1) return 'يوم واحد';
@@ -492,8 +498,10 @@
         ${deltaChip('عادات مكتملة', wk.done - lw.done, '')}
         ${deltaChip('أيام كاملة', wk.perfect - lw.perfect, '')}
       </div>` : '<div class="card-sub" style="margin-top:8px">مفيش أسبوع سابق للمقارنة — من الأسبوع الجاي هتشوف مقارنة.</div>'}`;
-    const review = wk.total === 0
-      ? 'لسه مفيش تسجيل الأسبوع ده. ابدأ النهارده وارجع هنا آخر الأسبوع.'
+    const hasWeekData = wk.done > 0 && !!wk.bestDay;
+    const review = wk.total === 0 || wk.done === 0
+      ? 'لسه مفيش بيانات الأسبوع ده. أول ما تسجّل عادة هتلاقي هنا أفضل يوم ونسبتك.'
+      : wk.pct >= 0.9 ? 'أسبوع ممتاز! ثبّت على نفس الإيقاع.'
       : wk.pct >= 0.9 ? 'أسبوع ممتاز! ثبّت على نفس الإيقاع.'
       : wk.pct >= 0.7 ? 'أسبوع كويس. لو كمّلت يومين كمان، تبقى من أفضل أسابيعك.'
       : wk.pct >= 0.4 ? 'في تقدّم، بس الأسبوع ده كان متذبذب. اختار عادة واحدة والتزم بيها كل يوم.'
@@ -506,13 +514,13 @@
           <div style="display:flex;align-items:center;gap:14px">
             <div class="ring-wrap" style="width:64px;height:64px">${ring(wk.pct, 64, 6)}<div class="ring-txt"><b style="font-size:15px">${num(pct(wk.pct))}%</b></div></div>
             <div style="flex:1;min-width:0">
-              <div style="font-size:13.5px;font-weight:800">${num(wk.done)} من ${habitsWord(wk.total)}</div>
+              <div style="font-size:13.5px;font-weight:800">${num(wk.done)} من ${num(wk.total)} ${habitsUnit(wk.total)}</div>
               <div class="card-sub">${deltaTxt}</div>
             </div>
             <div style="text-align:center"><b style="font-size:16px">${num(wk.perfect)}</b><div class="card-sub">${wk.perfect === 1 ? 'يوم كامل' : 'أيام كاملة'}</div></div>
           </div>
           ${compareRows}
-          <div class="card-sub" style="margin-top:10px;line-height:1.6">أفضل يوم: <b>${esc(bestDayName)}</b> · ${esc(review)}</div>
+          <div class="card-sub" style="margin-top:10px;line-height:1.6">${hasWeekData ? `أفضل يوم: <b>${esc(bestDayName)}</b> · ` : ''}${esc(review)}</div>
           <div class="btn-row" style="margin-top:12px">
             <button class="btn sm" data-act="week-review">📊 مراجعة الأسبوع اللي فات</button>
             <button class="btn sm" data-act="share-week">📸 صورة آخر ${num(7)} أيام</button>
