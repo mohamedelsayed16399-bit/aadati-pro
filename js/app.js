@@ -11,6 +11,7 @@
     opts: {},
     filter: 'all',
     pendingChallenge: null,
+    pendingShare: null,
     lastDay: S.today(),
 
     go(hash) {
@@ -74,6 +75,7 @@
       this.lastDay = S.today();
       // keep the current day selected when re-rendering today's view
       if (this.route === 'today' && this.opts.date && this.opts.date > S.today()) this.opts.date = S.today();
+      try { this.syncReminder(); } catch (e) {}
     },
 
     parseHash() {
@@ -101,16 +103,54 @@
       }
     },
 
-    askNotify() {
-      if (!('Notification' in window)) {
-        UI.toast('المتصفح ده مش بيدعم التنبيهات. هنستخدم تنبيهات جوه التطبيق.', '', '🔔');
-        return;
+    /* مشاركة واردة من تطبيق تاني (share_target في الـ manifest) */
+    parseShare() {
+      try {
+        const q = new URLSearchParams(location.search || '');
+        const text = (q.get('text') || '').trim();
+        const url = (q.get('url') || '').trim();
+        const title = (q.get('title') || '').trim();
+        if (!text && !url && !title) return null;
+        // ننضّف العنوان عشان إعادة التحميل ما تعيدش نفس المشاركة
+        try { history.replaceState(null, '', location.pathname + (location.hash || '')); } catch (e) {}
+        return { text: text.slice(0, 1200), url: url.slice(0, 600), title: title.slice(0, 200) };
+      } catch (e) { return null; }
+    },
+
+    /* ---------------- الإشعارات: مسار واحد ---------------- */
+    notifyInfo() {
+      const supported = 'Notification' in window;
+      const perm = supported ? Notification.permission : 'unsupported';
+      return { supported: supported, perm: perm, on: supported && perm === 'granted' };
+    },
+
+    /* الطلب الوحيد للإذن — الإعدادات وأول تشغيل بيستخدموا الدالة دي */
+    askNotify(opts) {
+      const o = opts || {};
+      const info = this.notifyInfo();
+      if (!info.supported) {
+        if (!o.silent) UI.toast('المتصفح ده مش بيدعم الإشعارات. هنبهّتك جوه التطبيق بدل كده.', '', '🔔');
+        return Promise.resolve('unsupported');
       }
-      if (Notification.permission === 'granted') { UI.toast('التنبيهات مفعّلة ✅', 'good', '🔔'); return; }
-      if (Notification.permission === 'denied') { UI.toast('التنبيهات مرفوضة من إعدادات المتصفح. فعّلها من إعدادات الموقع.', 'error', '🔔'); return; }
-      Notification.requestPermission().then(p => {
-        if (p === 'granted') UI.toast('تمام، هنبعتلك تذكير في وقته', 'good', '🔔');
-      });
+      if (info.perm === 'granted') {
+        this.syncReminder();
+        if (!o.silent) UI.toast('الإشعارات مفعّلة ✅', 'good', '🔔');
+        return Promise.resolve('granted');
+      }
+      if (info.perm === 'denied') {
+        if (!o.silent) UI.notifyHelp();
+        return Promise.resolve('denied');
+      }
+      return Notification.requestPermission().then(p => {
+        if (p === 'granted') {
+          UI.toast('تمام، هنبعتلك تذكير في وقته', 'good', '🔔');
+          this.syncReminder();
+          App.render();
+        } else if (p === 'denied' && !o.silent) {
+          UI.notifyHelp();
+        }
+        return p;
+      }).catch(() => 'denied');
     },
 
     testNotify() {
@@ -123,10 +163,72 @@
             return;
           } catch (e) { /* fall through */ }
         }
-        UI.toast('التنبيهات مش متاحة هنا. هنبهّتك جوه التطبيق بدل كده.', '', '🔔');
+        UI.toast('الإشعارات مش متاحة هنا. هنبهّتك جوه التطبيق بدل كده.', '', '🔔');
       };
-      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(fire);
-      else fire();
+      if (!('Notification' in window)) { fire(); return; }
+      if (Notification.permission === 'granted') fire();
+      else this.askNotify();
+    },
+
+    /* صورة التذكير اللي الـ service worker بيقراها والتطبيق مقفول */
+    reminderSnapshot() {
+      const st = S.state, p = st.profile, key = S.today();
+      const live = st.habits.filter(h => !h.archivedAt && S.scheduledOn(h, key));
+      const pending = live.filter(h => ['done', 'skipped', 'shielded'].indexOf(S.statusOn(key, h)) === -1);
+      const one = pending.length === 1;
+      return {
+        date: key,
+        on: !!p.reminders,
+        time: p.reminderTime || '20:00',
+        quiet: !!p.quiet,
+        quietFrom: p.quietFrom || '23:00',
+        quietTo: p.quietTo || '07:00',
+        pending: pending.length,
+        total: live.length,
+        title: 'عاداتي — تذكير',
+        body: pending.length
+          ? 'فاضل ' + num(pending.length) + (one ? ' عادة' : ' عادات') + ' النهارده' + (pending.length ? ': ' + pending.slice(0, 2).map(h => h.name).join('، ') : '') + '. ابدأ بواحدة 💪'
+          : ''
+      };
+    },
+
+    syncReminder() {
+      const self_ = this;
+      try {
+        if (!('caches' in window)) return;
+        const url = new URL('./__reminder', location.href).href;
+        const snap = this.reminderSnapshot();
+        if (this._snapJson === JSON.stringify(snap)) return;
+        caches.open('aadati-meta').then(c => c.match(url)
+          .then(r => (r ? r.json().catch(() => null) : null))
+          .then(prev => {
+            if (prev && prev.lastShown) snap.lastShown = prev.lastShown;
+            const json = JSON.stringify(snap);
+            if (self_._snapJson === json) return;
+            self_._snapJson = json;
+            return c.put(url, new Response(json, { headers: { 'Content-Type': 'application/json' } }));
+          })).catch(() => {});
+      } catch (e) { /* لو فشل مش مشكلة */ }
+      // الخلفية الدورية: بتخلّي التذكير اليومي يوصل والتطبيق مقفول (كروم أندرويد بعد التثبيت)
+      try {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.ready.then(reg => {
+            if (reg.periodicSync && reg.periodicSync.register) {
+              reg.periodicSync.register('aadati-daily', { minInterval: 12 * 60 * 60 * 1000 }).catch(() => {});
+            }
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    },
+
+    // لو الإذن اتغيّر من إعدادات المتصفح، الصفحة تتحدّث لوحدها
+    watchNotify() {
+      try {
+        if (!navigator.permissions || !navigator.permissions.query) return;
+        navigator.permissions.query({ name: 'notifications' }).then(st => {
+          st.onchange = () => { if (App.route === 'settings') App.render(); };
+        }).catch(() => {});
+      } catch (e) {}
     }
   };
 
@@ -225,8 +327,18 @@
     }
 
     window.addEventListener('hashchange', () => { App.parseHash(); App.render(); });
+
+    // نسخة احتياطية تلقائية كل أسبوع (بدون ما المستخدم يعمل حاجة) — قبل الرسم عشان الشاشة تعرضها
+    try { S.autoBackupTick(); } catch (e) {}
+
     App.parseHash();
     App.render();
+    App.watchNotify();
+    App.syncReminder();
+
+    // مشاركة واردة: تظهر مرة واحدة بعد الرسم
+    const incoming = App.parseShare();
+    if (incoming) setTimeout(() => UI.incomingShare(incoming), 500);
 
     // مراجعة الأسبوع: تظهر مرة واحدة أول ما يبدأ أسبوع جديد
     setTimeout(() => {
@@ -255,6 +367,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         if (S.today() !== App.lastDay) App.render();
+        try { S.autoBackupTick(); } catch (e) {}
         checkReminders();
       }
     });
