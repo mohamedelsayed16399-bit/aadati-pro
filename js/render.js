@@ -246,7 +246,7 @@
         <div class="hero-top">
           <div class="ring-wrap">${ring(p.pct, 104, 9)}<div class="ring-txt"><b>${num(pct(p.pct))}%</b><span>${num(p.done)} من ${num(p.total)}</span></div></div>
           <div class="hero-copy">
-            <div class="kicker">${isToday ? 'النهارده' : 'مراجعة يوم سابق'}</div>
+            <div class="kicker">${isToday ? 'النهارده' : 'مراجعة يوم سابق'}${S.boostActive && S.boostActive() ? ' · ⚡ نقاط مضاعفة ×2' : ''}</div>
             <div class="title">${headline}</div>
             <div class="desc">${sub}</div>
           </div>
@@ -554,7 +554,8 @@
             </div>
           </div>
           <div class="btn-row" style="margin-top:14px">
-            <button class="btn sm gold" data-act="buy-shield">🛡️ اشتري درع بـ ${num(D.SHIELD_COST)} 🪙</button>
+            <button class="btn sm gold" data-act="buy-shield">🛡️ درع بـ ${num(D.SHIELD_COST)} 🪙</button>
+            <button class="btn sm" data-act="buy-boost">⚡ مضاعف نقاط بـ ${num(D.BOOST_COST)} 🪙</button>
             <button class="btn sm" data-nav="#/badges">🏅 كل الأوسمة</button>
           </div>
         </div>
