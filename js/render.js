@@ -240,6 +240,7 @@
       </section>`;
     }
 
+    const bk = S.backupStatus();
     const showInstall = isToday && !st.profile.installHide && !(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
     const quickActs = isToday ? `<div class="quick-acts">
         <button class="qa primary" data-act="share-week"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 15v3a2 2 0 002 2h10a2 2 0 002-2v-3"/></svg>شارك تقدّمك</button>
@@ -268,20 +269,23 @@
 
       ${isToday ? pcCard : ''}
 
-      ${isToday && S.backupStatus().show ? `<section class="section">
-        <div class="card" style="display:flex;align-items:center;gap:10px">
-          <div style="font-size:22px">💾</div>
+      ${isToday && bk.show ? `<section class="section">
+        <div class="card" style="display:flex;align-items:flex-start;gap:10px;border-color:var(--gold)">
+          <div style="font-size:22px">⚠️</div>
           <div style="flex:1;min-width:0">
-            <div style="font-size:13.5px;font-weight:800">خد نسخة احتياطية</div>
-            <div class="card-sub">${(() => { const b = S.backupStatus(); return b.never ? 'بياناتك محفوظة على جهازك بس — نزّل ملف واحفظه في مكان آمن.' : 'آخر نسخة كانت قبل ' + num(b.days) + ' يوم. خد نسخة جديدة.'; })()}</div>
+            <div style="font-size:13.5px;font-weight:800;color:var(--gold-ink)">${bk.never ? 'مفيش نسخة احتياطية لسه' : 'آخر نسخة احتياطية كانت قبل ' + num(bk.days) + ' يوم'}</div>
+            <div class="card-sub">${bk.never ? 'بياناتك على جهازك بس. نزّل ملف واحفظه في مكان آمن.' : 'عدّت أكتر من ' + num(7) + ' أيام. نزّل نسخة النهارده عشان ما تخسرهاش.'}${bk.autoDays >= 0 ? ' وفيه نسخة تلقائية قبل ' + num(bk.autoDays) + ' يوم جوه التطبيق.' : ''}</div>
+            <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap">
+              <button class="btn sm primary" data-act="export">نزّل نسخة</button>
+              <button class="btn sm" data-act="auto-backups">النسخ التلقائية</button>
+            </div>
           </div>
-          <button class="btn sm primary" data-act="export">حفظ</button>
-          <button class="icon-btn" data-act="backup-snooze" aria-label="تأجيل التنبيه">✕</button>
+          <button class="icon-btn" data-act="backup-snooze" aria-label="ذكّرني بكرة">✕</button>
         </div>
       </section>` : ''}
 
-      ${isToday && !S.backupStatus().show && st.habits.length ? `<div class="card-sub" style="display:flex;align-items:center;gap:8px;justify-content:center;margin:2px 0 10px;flex-wrap:wrap">
-        <span>💾 ${(() => { const b = S.backupStatus(); return b.never ? 'مفيش نسخة احتياطية لسه' : (b.days === 0 ? 'آخر نسخة النهارده' : 'آخر نسخة قبل ' + num(b.days) + ' يوم'); })()}</span>
+      ${isToday && !bk.show && st.habits.length ? `<div class="card-sub" style="display:flex;align-items:center;gap:8px;justify-content:center;margin:2px 0 10px;flex-wrap:wrap">
+        <span>💾 ${bk.never ? 'مفيش نسخة احتياطية لسه' : (bk.days === 0 ? 'آخر نسخة النهارده' : 'آخر نسخة قبل ' + num(bk.days) + ' يوم')}</span>
         <button class="btn sm" data-act="export">حفظ نسخة</button>
         <button class="btn sm" data-act="import">استرجاع</button>
       </div>` : ''}
@@ -809,6 +813,17 @@
     const p = S.state.profile;
     const st = S.state;
     const installable = !!window.__installPrompt;
+    const notif = (function () {
+      const supported = 'Notification' in window;
+      const perm = supported ? Notification.permission : 'unsupported';
+      const on = supported && perm === 'granted';
+      const line = !supported ? 'المتصفح ده مش بيدعم الإشعارات — التذكير جوه التطبيق بس.'
+        : on ? 'الإشعارات شغالة — التذكير بيوصلك بره التطبيق كمان.'
+        : perm === 'denied' ? 'المتصفح رافض الإشعارات. التذكير جوه التطبيق بس لحد ما تفتحها.'
+        : 'لسه مطلبتش الإذن — دوس تحت عشان تسمح بالإشعارات.';
+      return { supported: supported, perm: perm, on: on, line: line };
+    })();
+    const ab = S.autoBackups();
     return `
       <section class="section" style="margin-top:10px">
         <div class="card">
@@ -830,10 +845,9 @@
       <section class="section">
         <div class="card">
           <div class="switchrow">
-            <div class="txt"><b>التنبيهات</b><span>تذكير يومي بالعادات اللي لسه ما اتعملتش</span></div>
-            <button class="switch ${p.reminders ? 'on' : ''}" data-toggle="reminders" aria-label="التنبيهات" aria-pressed="${p.reminders}"><i></i></button>
+            <div class="txt"><b>التذكير اليومي</b><span>تنبيه واحد في اليوم بالعادات اللي لسه ما اتعملتش</span></div>
+            <button class="switch ${p.reminders ? 'on' : ''}" data-toggle="reminders" aria-label="التذكير اليومي" aria-pressed="${p.reminders}"><i></i></button>
           </div>
-          <p class="hintline" style="margin:2px 0 10px">التنبيه بيوصل والتطبيق مفتوح أو مستخدم قريب. إشعار والتطبيق مقفول تمامًا محتاج سيرفر، والتطبيق ده مالوش سيرفر — فمتّكلش عليه كمنبّه.</p>
           <div class="switchrow">
             <div class="txt"><b>وقت التذكير</b><span>هيوصلك تنبيه بالعادات المتبقية</span></div>
             <input class="input" id="set-reminder" type="time" value="${p.reminderTime}" style="width:120px;flex:none" />
@@ -861,14 +875,17 @@
             <div class="txt"><b>أرقام عربية</b><span>عرض ١٢٣ بدل 123</span></div>
             <button class="switch ${p.digits === 'arabic' ? 'on' : ''}" data-toggle="digits" aria-label="أرقام عربية" aria-pressed="${p.digits === 'arabic'}"><i></i></button>
           </div>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="card">
-          <div class="card-sub" style="margin-bottom:6px">إزاي التذكير بيشتغل؟</div>
-          <p class="hintline" style="margin:0 0 12px">التنبيه بيوصلك والتطبيق مفتوح أو متثبت على الشاشة. لو قفلت المتصفح تمامًا مش هيوصلك، فالأحسن تثبّت التطبيق وتسيبه في الخلفية. على الآيفون لازم تضيفه للشاشة الرئيسية الأول.</p>
-          <button class="btn block" data-act="test-notify">🔔 جرّب تنبيه دلوقتي</button>
+          <div class="divider"></div>
+          <div class="switchrow" style="align-items:flex-start">
+            <div class="txt"><b>إذن الإشعارات</b><span>${notif.line}</span></div>
+            <span style="flex:none;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;background:${notif.on ? 'var(--brand-soft)' : notif.perm === 'denied' ? 'var(--danger-soft)' : 'var(--line)'};color:${notif.on ? 'var(--brand-ink)' : notif.perm === 'denied' ? 'var(--danger)' : 'var(--muted)'}">${notif.on ? 'مفعّل' : notif.perm === 'denied' ? 'مقفول' : notif.perm === 'unsupported' ? 'مش مدعوم' : 'مش مفعّل'}</span>
+          </div>
+          ${notif.on
+            ? `<button class="btn block" data-act="test-notify">🔔 جرّب تنبيه دلوقتي</button>`
+            : notif.supported
+              ? `<button class="btn primary block" data-act="notify-request">${notif.perm === 'denied' ? '🔓 إزاي أرجّع الإذن' : '🔔 فعّل الإشعارات'}</button>`
+              : ''}
+          <p class="hintline" style="margin:10px 0 0">التذكير بيوصلك والتطبيق مقفول على أندرويد (كروم) بعد ما تثبّت التطبيق وتستخدمه كام يوم. على الآيفون لازم التطبيق يبقى مفتوح. وفي الحالتين فيه تذكير جوه التطبيق.</p>
         </div>
       </section>
 
@@ -881,7 +898,10 @@
             <span class="arrow">›</span>
           </button>
           <button class="sec-item" data-act="export">
-            <span class="si">💾</span><span class="st"><b>تصدير نسخة احتياطية</b><span>${(() => { const b = S.backupStatus(); return b.never ? 'لسه معملتش نسخة — بياناتك على جهازك بس' : (b.days === 0 ? 'آخر نسخة النهارده' : 'آخر نسخة قبل ' + num(b.days) + ' يوم'); })()}</span></span><span class="arrow">›</span>
+            <span class="si">💾</span><span class="st"><b>تصدير نسخة احتياطية</b><span>${(() => { const b = S.backupStatus(); return b.never ? 'لسه معملتش نسخة — بياناتك على جهازك بس' : (b.days === 0 ? 'آخر نسخة النهارده' : 'آخر نسخة قبل ' + num(b.days) + ' يوم' + (b.overdue ? ' ⚠️' : '')); })()}</span></span><span class="arrow">›</span>
+          </button>
+          <button class="sec-item" data-act="auto-backups">
+            <span class="si">🗂️</span><span class="st"><b>النسخ التلقائية</b><span>${ab.length ? 'آخر نسخة تلقائية قبل ' + num(Math.max(0, S.backupStatus().autoDays)) + ' يوم · ' + num(ab.length) + ' نسخ محفوظة' : 'بتتعمل لوحدها كل أسبوع وتتحفظ جوه التطبيق'}</span></span><span class="arrow">›</span>
           </button>
           <button class="sec-item" data-act="export-csv">
             <span class="si">📄</span><span class="st"><b>تصدير CSV</b><span>سجل كل عادة يوم بيوم — يفتح في إكسل وشيتس</span></span><span class="arrow">›</span>
@@ -910,7 +930,7 @@
       <section class="section">
         <div class="section-head"><h2>عن التطبيق</h2></div>
         <div class="card">
-          <div class="card-title">عاداتي — الإصدار 1.0</div>
+          <div class="card-title">عاداتي — الإصدار 1.1</div>
           <div class="card-sub" style="margin-top:6px;line-height:1.7">
             تطبيق عربي لتتبّع العادات، مبني ليكون سريع وخفيف ويشتغل بدون إنترنت وبدون حساب.
             كل بياناتك محفوظة على جهازك فقط (localStorage)، ومفيش أي إرسال لأي سيرفر.
