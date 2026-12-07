@@ -46,7 +46,7 @@
     el.className = 'toast ' + (kind || '');
     el.innerHTML = `<span class="tic">${icon || (kind === 'gold' ? '🏅' : kind === 'good' ? '✅' : 'ℹ️')}</span><span class="tx">${esc(msg)}</span>${action ? `<button class="toast-act" type="button">${esc(action.label)}</button>` : ''}`;
     root.appendChild(el);
-    while (root.children.length > 3) { root.removeChild(root.firstElementChild); }
+    while (root.children.length > 2) { root.removeChild(root.firstElementChild); }
     if (action) {
       const btn = el.querySelector('.toast-act');
       if (btn) btn.addEventListener('click', () => { el.remove(); action.onClick(); });
@@ -378,9 +378,10 @@
                 if (!ok) { UI.toast('اتوقفت الجلسة', '', '⏸️'); return; }
                 UI.sound('badge'); UI.haptic([20, 70, 20]);
                 const lf = S.logFocus(mins);
-                if (lf && lf.badges && lf.badges.length) lf.badges.forEach((bd, i) => setTimeout(() => UI.toast(`وسم جديد: ${bd.name}`, 'gold', bd.icon), 400 * (i + 1)));
+                const bdNames = (lf && lf.badges ? lf.badges.map(b => b.name) : []);
                 const stt = S.statusOn(S.today(), h);
-                UI.toast(`خلصت جلسة ${num(mins)} دقيقة في ${h.name} 💪`, 'gold', '⏱️',
+                const msg = `خلصت جلسة ${num(mins)} دقيقة في ${h.name}` + (bdNames.length ? ` · وسم جديد: ${bdNames.join(' · ')}` : '');
+                UI.toast(msg, 'gold', '⏱️',
                   stt === 'done' ? undefined : { label: 'علّم العادة', onClick: () => { S.toggle(S.today(), h.id); App.render(); UI.sound('done'); } });
               };
               timer = setInterval(() => {
