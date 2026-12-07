@@ -298,10 +298,11 @@
     });
 
     // stat boxes
+    // نفس عدّادات شاشة الإحصائيات، بنفس الأسماء بالحرف
     const boxes = [
-      { v: wk.total ? num(wk.perfect) : '—', l: wk.perfect === 1 ? 'يوم كامل' : 'أيام كاملة' },
-      { v: bestPct >= 0 ? num(Math.round(bestPct * 100)) + '%' : '—', l: 'أعلى نسبة' },
-      { v: num(s.bestStreak), l: 'أطول سلسلة' }
+      { v: num(s.perfectDays), l: 'يوم مثالي' },
+      { v: num(s.bestStreak), l: 'أطول سلسلة' },
+      { v: num(s.totalDone), l: 'عادة مكتملة' }
     ];
     const bw = 300, bh = 140, bgap = 24;
     let bxx = (W - (bw * 3 + bgap * 2)) / 2;
@@ -459,9 +460,10 @@
       ctx.fillText(num(S.parseKey(k).getDate()), x + cell / 2, y + cell / 2 + 1);
     });
 
+    // نفس عدّادات شاشة الإحصائيات، بنفس الأسماء بالحرف
     const boxes = [
-      { v: total ? num(perfect) : '—', l: perfect === 1 ? 'يوم كامل' : 'أيام كاملة' },
-      { v: total ? num(active) : '—', l: 'يوم نشط' },
+      { v: num(s.activeDays), l: 'يوم فيه إنجاز' },
+      { v: num(s.perfectDays), l: 'يوم مثالي' },
       { v: num(s.bestStreak), l: 'أطول سلسلة' }
     ];
     const bw = 300, bh = 140, bgap = 24, byy = 790;
