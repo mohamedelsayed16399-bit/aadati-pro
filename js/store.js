@@ -22,7 +22,7 @@
       v: 1,
       profile: {
         name: '', createdAt: today(), theme: 'dark', digits: 'western', sound: true,
-        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6, lastReview: '', lastBackup: '', backupSnooze: '',
+        haptics: true, onboarded: false, reminders: true, reminderTime: '20:00', weekStart: 6, lastReview: '', lastBackup: '', backupSnooze: '', lastAutoBackup: '',
         quiet: true, quietFrom: '23:00', quietTo: '07:00'
       },
       habits: [],
@@ -579,15 +579,24 @@
   }
 
   /* ---------------- النسخة الاحتياطية ---------------- */
+  const AUTO = 'aadati.auto.';
+  const AUTO_KEEP = 4;
+
   function backupStatus() {
     const p = state.profile;
     const last = p.lastBackup || '';
     const days = last ? diffDays(last, today()) : -1;
     const logDays = Object.keys(state.log).length;
-    const snoozed = p.backupSnooze ? diffDays(p.backupSnooze, today()) < 3 : false;
-    // أول نسخة بعد يومين تسجيل، وبعدها لو عدّى أسبوع
-    const due = logDays >= 2 && (days < 0 ? true : days >= 7);
-    return { last: last, days: days, never: !last, logDays: logDays, due: due, snoozed: snoozed, show: due && !snoozed };
+    const auto = p.lastAutoBackup || '';
+    const autoDays = auto ? diffDays(auto, today()) : -1;
+    // التنبيه بيتكرر كل يوم لو آخر نسخة يدوية عدّت ٧ أيام
+    const snoozed = p.backupSnooze ? diffDays(p.backupSnooze, today()) < 1 : false;
+    const overdue = logDays >= 2 && (days < 0 ? true : days >= 7);
+    return {
+      last: last, days: days, never: !last, logDays: logDays,
+      auto: auto, autoDays: autoDays,
+      overdue: overdue, due: overdue, snoozed: snoozed, show: overdue && !snoozed
+    };
   }
   function markBackup() {
     state.profile.lastBackup = today();
@@ -597,6 +606,65 @@
   function snoozeBackup() {
     state.profile.backupSnooze = today();
     save();
+  }
+
+  /* نسخة تلقائية كل أسبوع — جوه التطبيق، بدون ما المستخدم يعمل حاجة */
+  function autoBackupTick() {
+    try {
+      const p = state.profile;
+      const key = today();
+      const last = p.lastAutoBackup || '';
+      if (last && diffDays(last, key) < 7) return null;
+      if (!Object.keys(state.log || {}).length && !state.habits.length) return null;
+      const payload = JSON.stringify({ at: new Date().toISOString(), date: key, state: stateSnapshot() });
+      let keys = Object.keys(localStorage).filter(k => k.indexOf(AUTO) === 0).sort();
+      let saved = false;
+      for (let i = 0; i < 4 && !saved; i++) {
+        try { localStorage.setItem(AUTO + key, payload); saved = true; }
+        catch (e) {
+          // المساحة ضاقت — شيل الأقدم وجرّب تاني
+          if (!keys.length) throw e;
+          localStorage.removeItem(keys.shift());
+        }
+      }
+      if (!saved) return null;
+      keys = Object.keys(localStorage).filter(k => k.indexOf(AUTO) === 0).sort();
+      while (keys.length > AUTO_KEEP) { localStorage.removeItem(keys.shift()); }
+      p.lastAutoBackup = key;
+      save();
+      return { date: key };
+    } catch (e) { return null; }
+  }
+
+  function autoBackups() {
+    const out = [];
+    try {
+      Object.keys(localStorage).filter(k => k.indexOf(AUTO) === 0).sort().reverse().forEach(k => {
+        try {
+          const raw = localStorage.getItem(k);
+          const o = JSON.parse(raw);
+          const st = (o && o.state) || {};
+          out.push({
+            date: (o && o.date) || k.slice(AUTO.length),
+            at: (o && o.at) || '',
+            bytes: raw.length,
+            size: raw.length < 1048576 ? Math.round(raw.length / 1024) + ' كيلو' : (raw.length / 1048576).toFixed(1) + ' ميجا',
+            habits: (st.habits || []).length,
+            days: Object.keys(st.log || {}).length
+          });
+        } catch (e) { /* نسخة تالفة — اتجاهلها */ }
+      });
+    } catch (e) {}
+    return out;
+  }
+
+  function restoreAutoBackup(date) {
+    try {
+      const raw = localStorage.getItem(AUTO + date);
+      if (!raw) return false;
+      const o = JSON.parse(raw);
+      return restoreState((o && o.state) || o);
+    } catch (e) { return false; }
   }
 
   function addHabit(data) {
@@ -1029,7 +1097,8 @@
     habitById, scheduledOn, countOn, statusOn, dayProgress, streakOf,
     levelInfo, levelStart, computeStats, checkBadges, addXp, addCoins,
     toggle, skip, daySnapshot, restoreSnapshot, useShield, buyShield, autoShield, habitStats, weekStats, weekRange, lastWeekSummary,
-    backupStatus, markBackup, snoozeBackup, challengeProgress, submitOwnScore,
+    backupStatus, markBackup, snoozeBackup, autoBackupTick, autoBackups, restoreAutoBackup,
+    challengeProgress, submitOwnScore,
     weeklyGoalOf, weeklyProgress,
     addHabit, updateHabit, deleteHabit, archiveHabit, habitSnapshot, restoreHabit, reorder,
     noteOn, setNote, notesFor, notesCount,
