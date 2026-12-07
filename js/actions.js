@@ -130,7 +130,7 @@
       onOpen() {
         document.getElementById('fd-share').addEventListener('click', () => {
           UI.close();
-          setTimeout(() => UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-week-' + S.today() + '.png', 'سلسلتك بدأت', 'صورة ملخص آخر 7 أيام — ابعتها لصاحبك على واتساب أو في الستوري.'), 150);
+          setTimeout(() => UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-week-' + S.today() + '.png', 'سلسلتك بدأت', 'صورة ملخص آخر ' + num(7) + ' أيام — ابعتها لصاحبك على واتساب أو في الستوري.'), 150);
         });
         document.getElementById('fd-chal').addEventListener('click', () => {
           UI.close();
@@ -179,7 +179,7 @@
         const b = document.getElementById('sm-share');
         if (b) b.addEventListener('click', () => {
           UI.close();
-          setTimeout(() => UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-streak-' + S.today() + '.png', 'سلسلة ' + num(days) + ' يوم', 'صورة ملخص آخر 7 أيام — ابعتها لصاحبك.'), 150);
+          setTimeout(() => UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-streak-' + S.today() + '.png', 'سلسلة ' + num(days) + ' يوم', 'صورة ملخص آخر ' + num(7) + ' أيام — ابعتها لصاحبك.'), 150);
         });
       }
     });
@@ -219,7 +219,7 @@
           <button type="button" data-htype="simple" class="${isCount ? '' : 'on'}">مرة واحدة</button>
           <button type="button" data-htype="count" class="${isCount ? 'on' : ''}">عدّاد</button>
         </div>
-        <div class="hintline">العدّاد للعادات اللي بتتكرر (8 أكواب ماء، 5000 خطوة...)</div>
+        <div class="hintline">العدّاد للعادات اللي بتتكرر (${num(8)} أكواب ماء، ${num(5000)} خطوة...)</div>
       </div>
       <div class="field" id="h-target-wrap" style="${isCount ? '' : 'display:none'}">
         <label for="h-target">الهدف اليومي</label>
@@ -354,9 +354,9 @@
     UI.modal(`<h3>⏱️ جلسة تركيز</h3>
       <p class="msub">${h.icon} ${esc(h.name)} — اختار المدة وسيب الشاشة مفتوحة. في الآخر هيوصلك صوت وتنبيه.</p>
       <div class="btn-row">
-        <button class="btn" data-min="15" style="flex:1">15 دقيقة</button>
-        <button class="btn primary" data-min="25" style="flex:1">25 دقيقة</button>
-        <button class="btn" data-min="45" style="flex:1">45 دقيقة</button>
+        <button class="btn" data-min="15" style="flex:1">${num(15)} دقيقة</button>
+        <button class="btn primary" data-min="25" style="flex:1">${num(25)} دقيقة</button>
+        <button class="btn" data-min="45" style="flex:1">${num(45)} دقيقة</button>
       </div>
       <div class="modal-actions"><button class="btn block" data-close="1">إلغاء</button></div>`, {
       onOpen() {
@@ -409,7 +409,7 @@
       <p class="msub">${esc((!h.days || h.days === 'all') ? 'كل يوم' : h.days.map(d => S.DAY_NAMES[d]).join('، '))} · ${(D.DIFFICULTY[h.difficulty] || D.DIFFICULTY[1]).label}</p>
       <div class="sec-list">
         <button class="sec-item" data-qdetail="1"><span class="si">📊</span><span class="st"><b>تفاصيل العادة</b><span>سلاسلك، نسبتك، وأقوى أيامك</span></span><span class="arrow">›</span></button>
-        <button class="sec-item" data-qfocus="1"><span class="si">⏱️</span><span class="st"><b>جلسة تركيز</b><span>مؤقّت 15 / 25 / 45 دقيقة على العادة دي</span></span><span class="arrow">›</span></button>
+        <button class="sec-item" data-qfocus="1"><span class="si">⏱️</span><span class="st"><b>جلسة تركيز</b><span>مؤقّت ${num(15)} / ${num(25)} / ${num(45)} دقيقة على العادة دي</span></span><span class="arrow">›</span></button>
         <button class="sec-item" data-qedit="1"><span class="si">✏️</span><span class="st"><b>تعديل العادة</b><span>الاسم، الأيام، التذكير، الصعوبة</span></span><span class="arrow">›</span></button>
         <button class="sec-item" data-qskip="1"><span class="si">⏭️</span><span class="st"><b>${stt === 'skipped' ? 'إلغاء التخطي' : 'تخطي اليوم بعذر'}</b><span>السلسلة مش هتتكسر، بس مفيش نقاط</span></span><span class="arrow">›</span></button>
         <button class="sec-item" data-qshield="1"><span class="si">🛡️</span><span class="st"><b>حماية اليوم بدرع</b><span>عندك ${num(S.state.shields)} درع · كل درع بيحمي يوم فايت</span></span><span class="arrow">›</span></button>
@@ -1159,9 +1159,9 @@
     } else if (a === 'share-card') {
       UI.shareImage(() => window.ShareCard.draw(), 'aadati-' + S.today() + '.png', 'بطاقة مشاركة', 'صورة جاهزة للمشاركة على واتساب أو في الستوري.');
     } else if (a === 'share-week') {
-      UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-week-' + S.today() + '.png', 'آخر 7 أيام', 'صورة ملخص آخر 7 أيام — نسبة الإنجاز، أيامك، وأقوى عاداتك.');
+      UI.shareImage(() => window.ShareCard.drawWeek(0), 'aadati-week-' + S.today() + '.png', 'آخر ' + num(7) + ' أيام', 'صورة ملخص آخر ' + num(7) + ' أيام — نسبة الإنجاز، أيامك، وأقوى عاداتك.');
     } else if (a === 'share-month') {
-      UI.shareImage(() => window.ShareCard.drawMonth(), 'aadati-month-' + S.today() + '.png', 'آخر 30 يوم', 'صورة ملخص آخر 30 يوم — خريطة أيامك، نسبتك، وأقوى عاداتك.');
+      UI.shareImage(() => window.ShareCard.drawMonth(), 'aadati-month-' + S.today() + '.png', 'آخر ' + num(30) + ' يوم', 'صورة ملخص آخر ' + num(30) + ' يوم — خريطة أيامك، نسبتك، وأقوى عاداتك.');
     } else if (a === 'share-progress') {
       const s = S.computeStats();
       const H = { zero: 'عادة', one: 'عادة واحدة', two: 'عادتين', few: 'عادات', many: 'عادة' };
