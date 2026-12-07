@@ -377,6 +377,8 @@
                 UI.close();
                 if (!ok) { UI.toast('اتوقفت الجلسة', '', '⏸️'); return; }
                 UI.sound('badge'); UI.haptic([20, 70, 20]);
+                const lf = S.logFocus(mins);
+                if (lf && lf.badges && lf.badges.length) lf.badges.forEach((bd, i) => setTimeout(() => UI.toast(`وسم جديد: ${bd.name}`, 'gold', bd.icon), 400 * (i + 1)));
                 const stt = S.statusOn(S.today(), h);
                 UI.toast(`خلصت جلسة ${num(mins)} دقيقة في ${h.name} 💪`, 'gold', '⏱️',
                   stt === 'done' ? undefined : { label: 'علّم العادة', onClick: () => { S.toggle(S.today(), h.id); App.render(); UI.sound('done'); } });
