@@ -1,5 +1,5 @@
 /* عاداتي — service worker: يعمل أوفلاين، يحدّث نفسه، وبيوصّل التذكير اليومي */
-const CACHE = 'aadati-pro-v5';
+const CACHE = 'aadati-pro-v6';
 const PREFIX = 'aadati-pro-';
 const META = 'aadati-meta';
 const LEGACY = ['aadati-v3.17.14'];
@@ -60,7 +60,7 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
         }
         return res;
-      }).catch(() => caches.match('./index.html'));
+      }).catch(() => new Response('offline', { status: 504, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
     })
   );
 });
