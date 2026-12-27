@@ -1,5 +1,5 @@
 /* عاداتي — service worker: يعمل أوفلاين، يحدّث نفسه، وبيوصّل التذكير اليومي */
-const CACHE = 'aadati-pro-v6';
+const CACHE = 'aadati-pro-v6-67057dd1';
 const PREFIX = 'aadati-pro-';
 const META = 'aadati-meta';
 const LEGACY = ['aadati-v3.17.14'];
